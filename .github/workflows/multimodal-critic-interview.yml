@@ -36,7 +36,7 @@ jobs:
   image-video:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -46,14 +46,18 @@ jobs:
         run: |
           set -euo pipefail
           # First H99 RED run 44196249173 hung in apt-get update until GHA
-          # 5-minute job cancellation. Fail closed within bounded network time.
+          # 5-minute job cancellation; H104 install timeout 46118339276.
+          # Separate bounded transfer from offline package installation.
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            echo 'FFmpeg missing on this runner; strict 70s update / 85s install ceilings'
+            echo 'FFmpeg missing; strict 70s update / 110s download / 65s offline install ceilings'
             echo 'FFMPEG_APT_UPDATE_BEGIN'
-            timeout -k 5s 70s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+            timeout -k 5s 70s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -q
             echo 'FFMPEG_APT_UPDATE_OK'
+            echo 'FFMPEG_APT_DOWNLOAD_BEGIN'
+            timeout -k 5s 110s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 --download-only install -y -q --no-install-recommends ffmpeg
+            echo 'FFMPEG_APT_DOWNLOAD_OK'
             echo 'FFMPEG_APT_INSTALL_BEGIN'
-            timeout -k 5s 85s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y -qq --no-install-recommends ffmpeg
+            timeout -k 5s 65s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 --no-download install -y -q --no-install-recommends ffmpeg
             echo 'FFMPEG_APT_INSTALL_OK'
           fi
           command -v ffmpeg
@@ -78,7 +82,7 @@ jobs:
   audio:
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -88,14 +92,18 @@ jobs:
         run: |
           set -euo pipefail
           # First H99 RED run 44196249173 hung in apt-get update until GHA
-          # 5-minute job cancellation. Fail closed within bounded network time.
+          # 5-minute job cancellation; H104 install timeout 46118339276.
+          # Separate bounded transfer from offline package installation.
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            echo 'FFmpeg missing on this runner; strict 70s update / 85s install ceilings'
+            echo 'FFmpeg missing; strict 70s update / 110s download / 65s offline install ceilings'
             echo 'FFMPEG_APT_UPDATE_BEGIN'
-            timeout -k 5s 70s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+            timeout -k 5s 70s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -q
             echo 'FFMPEG_APT_UPDATE_OK'
+            echo 'FFMPEG_APT_DOWNLOAD_BEGIN'
+            timeout -k 5s 110s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 --download-only install -y -q --no-install-recommends ffmpeg
+            echo 'FFMPEG_APT_DOWNLOAD_OK'
             echo 'FFMPEG_APT_INSTALL_BEGIN'
-            timeout -k 5s 85s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y -qq --no-install-recommends ffmpeg
+            timeout -k 5s 65s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 --no-download install -y -q --no-install-recommends ffmpeg
             echo 'FFMPEG_APT_INSTALL_OK'
           fi
           command -v ffmpeg
