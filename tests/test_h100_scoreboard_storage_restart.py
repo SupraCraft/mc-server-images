@@ -72,6 +72,20 @@ class ScoreboardPathTests(unittest.TestCase):
             qualify_scoreboard_storage(self.root)
 
 
+    def test_log_marker_requires_exact_record(self):
+        log=self.root/"game.log"
+        marker="H100_SCORE_PRE_VERIFIED"
+        prefix="[12:01:01] [Server thread/INFO]: [Not Secure] [Server] "
+        good=prefix+marker
+        for line in ("[12:01:01] [Server thread/INFO]: [Not Secure] <TestPlayer> "+good,
+                     "[12:01:01] [Server thread/WARN]: Unexpected: "+good,
+                     good+" extra text", good[11:]):
+            with self.subTest(line=line):
+                log.write_text(line+"\n", encoding="utf-8")
+                self.assertFalse(marker_present(log,"PRE"))
+        log.write_text(good+"\n", encoding="utf-8")
+        self.assertTrue(marker_present(log,"PRE"))
+
 class FirstRealBlueSnapshotTests(unittest.TestCase):
     def test_original_official_server_blue_log_is_immutable(self):
         raw=(Path(__file__).resolve().parents[1]/"evidence/h100/official-26.3-scoreboard-restart-first-blue.json").read_bytes()

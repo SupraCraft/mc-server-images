@@ -26,7 +26,7 @@ LEGACY = "world/data/scoreboard.dat"
 SCORE_OBJECTIVE = "h100"
 SCORE_HOLDER = "#restored"
 SCORE_VALUE = 1
-LOG_ACCEPT = re.compile(r"\[Server thread/INFO\]: \[Not Secure\] \[Server\] H100_SCORE_(PRE|POST)_VERIFIED\b")
+LOG_ACCEPT = re.compile(r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: \[Not Secure\] \[Server\] H100_SCORE_(PRE|POST)_VERIFIED")
 LIMIT = 2_000_000
 
 
@@ -113,7 +113,7 @@ def marker_present(path,expected):
     # A source-line reader: must be [Server] message, not an echoed command.
     data=path.read_text(encoding="utf-8",errors="replace")
     good={m.group(1) for line in data.splitlines()
-          for m in [LOG_ACCEPT.search(line)] if m}
+          for m in [LOG_ACCEPT.fullmatch(line)] if m}
     return expected in good
 
 
