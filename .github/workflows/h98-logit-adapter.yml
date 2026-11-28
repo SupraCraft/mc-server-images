@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/adapt_clap_h98_to_critic_score.py'
+      - 'tools/score_critic_interview_h97.py'
       - 'tests/test_h98_clap_logit_adapter.py'
       - '.github/workflows/h98-logit-adapter.yml'
   workflow_dispatch:

@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tools/interview_siglip_cpu.py'
+      - 'tests/test_critic_model_dispatch.py'
       - '.github/workflows/siglip-candidate-interview.yml'
   workflow_dispatch:
 
@@ -13,8 +14,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  independent-siglip:
+  dispatch-policy:
     if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check model dispatch policy without loading weights
+        run: python3 -B -m unittest discover -s tests -p 'test_critic_model_dispatch.py' -v
+
+  independent-siglip:
+    # Do not rerun an unchanged model interview on every source integration.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:

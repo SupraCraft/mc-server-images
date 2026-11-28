@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tools/replay_real_clap_artifact_h99.py'
+      - 'tools/adapt_clap_h98_to_critic_score.py'
+      - 'tools/score_critic_interview_h97.py'
       - 'tests/test_h99_real_artifact_ingest.py'
       - 'tests/test_h99_preserved_clap_model_receipt.py'
       - 'evidence/critic/h98-clap-temporal-first-model-receipt.json'
