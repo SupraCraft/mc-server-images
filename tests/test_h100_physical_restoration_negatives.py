@@ -78,6 +78,21 @@ class H100NegativeAdmissionTests(unittest.TestCase):
             self.assertIn("enable-rcon=false\n",txt)
 
 
+    def test_log_marker_requires_exact_record(self):
+        with tempfile.TemporaryDirectory() as t:
+            log=Path(t)/"server.log"
+            marker="H100_WRONG_ITEM_REJECTED"
+            prefix="[12:01:01] [Server thread/INFO]: [Not Secure] [Server] "
+            good=prefix+marker
+            for line in ("[12:01:01] [Server thread/INFO]: [Not Secure] <TestPlayer> "+good,
+                         "[12:01:01] [Server thread/WARN]: Unexpected: "+good,
+                         good+" extra text", good[11:]):
+                with self.subTest(line=line):
+                    log.write_text(line+"\n", encoding="utf-8")
+                    self.assertEqual(exact_marker_count(log,marker),0)
+            log.write_text(good+"\n", encoding="utf-8")
+            self.assertEqual(exact_marker_count(log,marker),1)
+
 class FirstRealBlueSnapshotTests(unittest.TestCase):
     def test_original_real_unprivileged_player_blue_log_is_immutable(self):
         raw=(Path(__file__).resolve().parents[1]/"evidence/h100/official-26.3-physical-negative-first-blue.json").read_bytes()

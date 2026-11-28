@@ -20,7 +20,7 @@ from smoke_vanilla_runtime import download_verified_server
 SCHEMA = "supracraft-h100-vanilla-physical-negative-matrix/v1"
 PROTOCOL = 777
 PORT = base.PORT
-MARK = re.compile(r"\[Server thread/INFO\]: \[Not Secure\] \[Server\] (H100_[A-Z_]+)\b")
+MARK = re.compile(r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: \[Not Secure\] \[Server\] (H100_[A-Z_]+)")
 WRONG_ITEM = "H100_WRONG_ITEM_REJECTED"
 WRONG_SUPPORT = "H100_WRONG_SUPPORT_REJECTED"
 VALID = "H100_VALID_CORE_INSTALLED"
@@ -32,7 +32,7 @@ def exact_marker_count(path, tag):
         return 0
     text=path.read_text(encoding="utf-8",errors="replace")
     return sum(1 for line in text.splitlines()
-               if (m:=MARK.search(line)) and m.group(1)==tag)
+               if (m:=MARK.fullmatch(line)) and m.group(1)==tag)
 
 
 def authoritative_probe(proc, log_path, predicate, marker, timeout=15):
