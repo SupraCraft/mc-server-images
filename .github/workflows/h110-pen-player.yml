@@ -26,8 +26,8 @@ jobs:
           python3 -B -m unittest discover -s tests -p test_h110_pen_player.py -v
           node --check tools/h108_pen_player.js
   real-pen-player:
-    # First actual native treatment on PR; make manual-only after terminal rep.
-    if: github.event.repository.private == false
+    # First real native PASS: run 47283552259, exact source bbd8ae5c.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
