@@ -28,9 +28,9 @@ jobs:
       - run: python3 -B -m unittest discover -s tests -p 'test_h118_v4_real_render.py' -v
 
   original-source-real-native-render-v3-v4:
-    # Corrected H118 v4 overlay is a NEW treatment after first original
-    # source masking failure. Exactly one new full same-camera v3/v4 native run.
-    if: github.event.repository.private == false
+    # First old RED 47434256632; corrected new source 47435558146 started.
+    # Both immutable. Heavy native viewer jobs manual-only on future PR edits.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
