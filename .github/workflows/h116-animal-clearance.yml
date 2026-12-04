@@ -1,0 +1,73 @@
+name: H116 blocked animal gate clearance DOE
+on:
+  pull_request:
+    paths:
+      - 'tools/h116_animal_clearance.py'
+      - 'tests/test_h116_animal_clearance.py'
+      - '.github/workflows/h116-animal-clearance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h116-animal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p test_h116_animal_clearance.py -v
+      - run: node --check tools/h114_lure_client.js
+  native:
+    needs: source
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        block: [0,1]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Existing pinned client stack once per complete four-cell block
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/h116-animal-stack"
+          bash tools/install_experimental_prismarine_26_3.sh "$root"
+          echo "NODE_PATH=$root/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Gate by lure-distance factorial, both factors within each runner block
+        env:
+          BLOCK: ${{ matrix.block }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          failure=0
+          if [ "$BLOCK" = 0 ]; then order='open_gate-near closed-far open_gate-far closed-near'; else order='closed-near open_gate-far closed-far open_gate-near'; fi
+          for cell in $order; do
+            python3 -B tools/h116_animal_clearance.py --cell "$cell" --block "$BLOCK" \
+              --evidence probes/26.3-release-identity.json \
+              --out "$RUNNER_TEMP/h116-animal/$cell" || failure=1
+          done
+          exit "$failure"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h116-animal-clearance-block-${{ matrix.block }}
+          path: ${{ runner.temp }}/h116-animal/
+          retention-days: 7
+          if-no-files-found: warn
