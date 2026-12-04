@@ -1,0 +1,27 @@
+{
+  "schema": "h116-workbay-inventory-view-red/v1",
+  "run_id": 47361016583,
+  "job_id": 145138305754,
+  "source_head": "0a5564db53a9fdea5135f81a4dc336a9a8d09357",
+  "artifact": {
+    "id": 15855700658,
+    "reported_sha256": "15e5625907a580f7a92af0b889cd1c0387441c29aa4c009e676edc59e7cf08f8",
+    "raw_zip_independently_downloaded": false
+  },
+  "original_stdout": [
+    "{\"bot_log_tail\": \"\", \"cell\": \"000\", \"client_result_tail\": \"{\\n  \\\"schema\\\": \\\"h115-workbay-client/v1\\\",\\n  \\\"version\\\": \\\"26.3\\\",\\n  \\\"player\\\": \\\"SupraCraftBay\\\",\\n  \\\"stock_client\\\": false,\\n  \\\"protocol\\\": 777,\\n  \\\"start\\\": [\\n    0.5,\\n    69.938,\\n    9.5\\n  ],\\n  \\\"aisle\\\": [\\n    0.5,\\n    70,\\n    -1.054\\n  ],\\n  \\\"station\\\": [\\n    -3.794,\\n    70,\\n    -1.073\\n  ],\\n  \\\"inventory_before\\\": 0,\\n  \\\"container_before\\\": 1,\\n  \\\"container_after\\\": 0,\\n  \\\"inventory_after\\\": 0,\\n  \\\"error\\\": \\\"Error: transfer not observed\\\"\\n}\\n\", \"error\": \"RuntimeError: client exited before transfer\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"status\": \"FIRST_RED\", \"stock_client_accepted\": false, \"transcript_sha256\": \"0e27f058242024cd5327608b9512f2e3b65884ca792316b640e23d8a67188e9a\"}",
+    "{\"bot_log_tail\": \"\", \"cell\": \"111\", \"client_result_tail\": \"{\\n  \\\"schema\\\": \\\"h115-workbay-client/v1\\\",\\n  \\\"version\\\": \\\"26.3\\\",\\n  \\\"player\\\": \\\"SupraCraftBay\\\",\\n  \\\"stock_client\\\": false,\\n  \\\"protocol\\\": 777,\\n  \\\"start\\\": [\\n    0.5,\\n    69.938,\\n    9.5\\n  ],\\n  \\\"aisle\\\": [\\n    0.5,\\n    70,\\n    -1.054\\n  ],\\n  \\\"station\\\": [\\n    -3.794,\\n    70,\\n    -1.073\\n  ],\\n  \\\"inventory_before\\\": 0,\\n  \\\"container_before\\\": 1,\\n  \\\"container_after\\\": 0,\\n  \\\"inventory_after\\\": 0,\\n  \\\"error\\\": \\\"Error: transfer not observed\\\"\\n}\\n\", \"error\": \"RuntimeError: client exited before transfer\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"status\": \"FIRST_RED\", \"stock_client_accepted\": false, \"transcript_sha256\": \"ad8e1b75e3fd41071e4e60bed77c4428ff378f71dc25f811331a261cfec4533e\"}"
+  ],
+  "source_analysis": {
+    "repository": "maebahesioru/mineflayer",
+    "commit": "741ddeb9b707000b6103bd23361c34fc39f82c68",
+    "path": "lib/plugins/inventory.js",
+    "blob": "ef5664b0a03270c9b4669e9b5c32a799ff0f6fdd",
+    "lines": [
+      "376-392: withdraw transfers into current window player region",
+      "437-459: closeWindow copies player slots to bot.inventory",
+      "804-866: set_slot/window_items routed by window ID"
+    ],
+    "conclusion": "Pinned client source confirms the original pre-close inventory read used a stale-capable view. Actual server transfer not yet witnessed; correction is a new bounded native experiment."
+  }
+}
