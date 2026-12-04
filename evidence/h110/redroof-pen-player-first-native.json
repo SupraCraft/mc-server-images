@@ -1,0 +1,36 @@
+{
+  "actual_player_client_gate_activation": true,
+  "animal_entity_traversal_verified": false,
+  "human_visual_accepted": false,
+  "official_server_inside_gate_state_witness": true,
+  "original_baseline_source_preserved": true,
+  "original_player_positions": {
+    "activation_packets": 1,
+    "actual_open_after": true,
+    "end": [
+      -13.5,
+      70,
+      4.147
+    ],
+    "gate_transition": true,
+    "server_witness": true,
+    "start": [
+      -13.5,
+      69.938,
+      9.5
+    ]
+  },
+  "private_lantern_accepted": false,
+  "protocol": 777,
+  "schema": "supracraft-h108-real-pen-player/v1",
+  "source_predicate_latencies": {
+    "closed": 0.501,
+    "outside": 0.501,
+    "player_inside": 0.501
+  },
+  "source_server_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+  "status": "NEW_REDROOF_V2_REAL_PLAYER_GATE_AND_ENTRY_ACCEPTED_BOUNDED",
+  "stock_vanilla_client_verified": false,
+  "unprivileged_offline_player": "SupraCraftPen",
+  "world": "new_public_disposable_v2"
+}

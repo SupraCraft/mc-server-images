@@ -1,0 +1,67 @@
+name: H110 Redroof v2 ordinary player pen gate and entry
+on:
+  pull_request:
+    paths:
+      - 'tools/h108_pen_player.js'
+      - 'tools/h108_pen_accessibility.py'
+      - 'tests/test_h110_pen_player.py'
+      - '.github/workflows/h110-pen-player.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h110-pen-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-falsifiers:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Execute source guard tests
+        run: |
+          python3 -B -m unittest discover -s tests -p test_h110_pen_player.py -v
+          node --check tools/h108_pen_player.js
+  real-pen-player:
+    # First real native PASS: run 47283552259, exact source bbd8ae5c.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Assemble existing source-pinned 26.3 experimental client stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_root="$RUNNER_TEMP/h110-prismarine"
+          bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
+          echo "NODE_PATH=$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Exercise actual unprivileged gate activation and entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h110-pen"
+          python3 -B tools/h108_pen_accessibility.py --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/h110-pen/receipt.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h110-actual-pen-player-first-treatment
+          path: ${{ runner.temp }}/h110-pen/
+          retention-days: 7
+          if-no-files-found: warn
