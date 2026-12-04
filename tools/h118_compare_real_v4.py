@@ -33,8 +33,12 @@ def compare(v3,v4,out):
     for receipt in (a,b):
         if receipt.get("official_server_verified") is not True or receipt.get("status_protocol")!=777:
             raise ValueError("H118_NO_ACTUAL_OFFICIAL_RUNTIME")
+        v3_retained={"workstations","wayfinding","lighting","aisle_y69",
+                     "aisle_y70","aisle_y71","preserved_gates"}
         if receipt.get("h118_v4_native_predicates_executed") is not True or set(receipt.get("h118_overlay_checked_official_groups",[]))!=required:
             raise ValueError("H118_NO_ACTUAL_NATIVE_V4_BOUNDS")
+        if set(receipt.get("h118_original_v3_post_overlay_groups",[]))!=v3_retained:
+            raise ValueError("H118_INHERITED_V3_AFTER_OVERLAY_NOT_PROVED")
         if receipt.get("h118_world_zip_deleted_due_to_early_provenance") is not True:
             raise ValueError("H118_HIL_WORLD_PROVENANCE_NOT_RESTRICTED")
     amap={x["name"]:x for x in a["views"]}
