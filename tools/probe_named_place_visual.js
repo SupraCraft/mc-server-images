@@ -368,6 +368,8 @@ async function captureOneFrame (session, name, cameraPosition = null, target = n
       Number(renderedFrom.y.toFixed(3)),
       Number(renderedFrom.z.toFixed(3))
     ],
+    camera_authority: cameraPosition ? 'presentation_only' : 'grounded_client',
+    camera_target: cameraPosition ? target : null,
     bot_position: pos()
   }
 }
@@ -421,7 +423,20 @@ async function main () {
       proofWalkFps
     )
     const walkEnd = pos()
+    // Grounded actual bot endpoint: a valid gameplay frame, NOT a matched camera.
     views.push(await captureOneFrame(visualSession, '02_after_walk'))
+    // An additional fixed source-authored view suitable for FUTURE matched-pose
+    // comparison. Never overwrite/remove the real grounded walk or threshold.
+    const authoredThreshold = visualRoute.authored_views.find(v => v.id === 'after_walk')
+    if (!authoredThreshold || authoredThreshold.role !== 'approach_progress' ||
+      !Array.isArray(authoredThreshold.position) || authoredThreshold.position.length !== 3 ||
+      !authoredThreshold.position.every(Number.isFinite)) {
+      throw new Error('matched-camera source route missing or unbounded')
+    }
+    const fixedThresholdTarget = [0, 72.5, 5]
+    views.push(await captureOneFrame(
+      visualSession, '02b_fixed_threshold', authoredThreshold.position, fixedThresholdTarget
+    ))
 
     // Remaining views are presentation-only inspection cameras. Keep the
     // traversal actor grounded where it walked and move only the viewer camera.
@@ -491,6 +506,16 @@ async function main () {
         authority: 'grounded_traversal_evidence'
       },
       threshold,
+      fixed_review_camera: {
+        frame: '02b_fixed_threshold',
+        source: 'authored_route_after_walk_position',
+        camera_position: authoredThreshold.position,
+        camera_target: fixedThresholdTarget,
+        presentation_only: true,
+        new_control_without_historical_matched_source: true,
+        gameplay_authority: false,
+        design_improvement_self_attested: false
+      },
       presentation: {
         ...presentation,
         expected_artifacts: {
