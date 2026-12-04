@@ -1,0 +1,84 @@
+{
+  "actual_asset_count": 3,
+  "asset_index_sha1": "32a06dd28a0a8a981f4a1dffbdb3931f3075ca6c",
+  "audio_waveform_source": "mojang_official_indexed_ogg_decoded_with_ffmpeg",
+  "client_spatial_mix_or_random_pitch_observed": false,
+  "clips": [
+    {
+      "asset_bytes": 9367,
+      "asset_sha1": "db0752c95ce3a167d0d21d0370e6824e120bee8c",
+      "asset_sha256": "de419ab2f267dbf61ddb7a000b23fb05dda1c60f930353a66e61f8197371444e",
+      "event": "block.barrel.open",
+      "path": "minecraft/sounds/block/barrel/open1.ogg",
+      "waveform": {
+        "channels": 1,
+        "duration_ms": 743.729,
+        "max_absolute_sample": 31468,
+        "original_audio_embedded": false,
+        "pcm16_samples": 35699,
+        "pcm16_sha256": "845601c6fe2faa90e6195308381836826cab29d8eeca76cc2f1141be789b3e64",
+        "rms_fraction": 0.1220086,
+        "sample_rate_hz": 48000
+      },
+      "wire_sound_holder_id_from_H117": 141
+    },
+    {
+      "asset_bytes": 10648,
+      "asset_sha1": "4a6a5bd43789676bcee313f8071c1f9138729597",
+      "asset_sha256": "fa38664e6c318e371f95349b9583d8abc050cc248672a6f71818b89c5eeaceb1",
+      "event": "block.barrel.open",
+      "path": "minecraft/sounds/block/barrel/open2.ogg",
+      "waveform": {
+        "channels": 1,
+        "duration_ms": 811.688,
+        "max_absolute_sample": 31504,
+        "original_audio_embedded": false,
+        "pcm16_samples": 38961,
+        "pcm16_sha256": "01cd48bb8c46203c92f21a2165b997f8046eda47e0024733e31c18bc1202243c",
+        "rms_fraction": 0.1112264,
+        "sample_rate_hz": 48000
+      },
+      "wire_sound_holder_id_from_H117": 141
+    },
+    {
+      "asset_bytes": 9512,
+      "asset_sha1": "2933ec1db4be45d5c2980ddce10f2209c4ee5230",
+      "asset_sha256": "f3fbbc9ac93d48131c6017308a69f100e9219e2ed780c14d54d3c8b5c89d664a",
+      "event": "block.barrel.close",
+      "path": "minecraft/sounds/block/barrel/close.ogg",
+      "waveform": {
+        "channels": 1,
+        "duration_ms": 732,
+        "max_absolute_sample": 24477,
+        "original_audio_embedded": false,
+        "pcm16_samples": 35136,
+        "pcm16_sha256": "4ccf56e9a4734a2925e28ebb9f1ea92149a213d10c1aba157eea6d8f21f23091",
+        "rms_fraction": 0.0931217,
+        "sample_rate_hz": 48000
+      },
+      "wire_sound_holder_id_from_H117": 140
+    }
+  ],
+  "human_listening_accepted": false,
+  "licensed_audio_bytes_published": false,
+  "matched_exact_played_variant_to_packet": false,
+  "official_version_metadata_sha256": "061edddc346be236acf38f51b63c2361b084ae7b0d7ca15367242f99b1596839",
+  "private_lantern_accepted": false,
+  "real_stock_client_audio_capture": false,
+  "schema": "supracraft.h118-mojang-barrel-waveform-asset/v1",
+  "source_h116_native_packet_counts": {
+    "111": {
+      "actual_activation": 1,
+      "actual_close": 1,
+      "sound_packets": 2
+    },
+    "000": {
+      "actual_activation": 1,
+      "actual_close": 1,
+      "sound_packets": 2
+    }
+  },
+  "source_h116_run_id": 47361857548,
+  "status": "ACTUAL_OFFICIAL_AUDIO_ASSETS_DECODED_BOUNDED",
+  "version": "26.3"
+}

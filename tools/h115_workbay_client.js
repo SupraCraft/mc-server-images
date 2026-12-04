@@ -47,7 +47,11 @@ async function walk(axis,target){
   await bot.waitForTicks(4)
   if(Math.abs(bot.entity.position[axis]-target)>.85 || !bot.entity.onGround)throw Error('grounded route failed '+axis+': '+JSON.stringify(pos()))
 }
-const wheatCount=()=>bot.inventory.items().filter(i=>i.name==='wheat').reduce((n,i)=>n+i.count,0)
+const countWheat=items=>items.filter(i=>i&&i.name==='wheat').reduce((n,i)=>n+i.count,0)
+const wheatCount=()=>countWheat(bot.inventory.items())
+// The pinned Mineflayer currentWindow owns the inventory view while open;
+// closeWindow copies its player region to bot.inventory.
+const windowPlayerWheat=window=>countWheat(window.slots.slice(window.inventoryStart,window.inventoryEnd))
 bot.on('error',e=>finish(1,e))
 bot.on('kicked',e=>finish(1,e))
 bot.once('spawn',async()=>{
@@ -75,16 +79,25 @@ bot.once('spawn',async()=>{
       if(!item)throw Error('wheat registry missing')
       const before=container.containerItems().filter(i=>i.name==='wheat').reduce((n,i)=>n+i.count,0)
       result.container_before=before
-      if(before!==1)throw Error('wrong seeded content')
+      result.window_player_before=windowPlayerWheat(container)
+      if(before!==1||result.window_player_before!==0)throw Error('wrong seeded content')
       await container.withdraw(item.id,null,1)
       await bot.waitForTicks(4)
       result.container_after=container.containerItems().filter(i=>i.name==='wheat').reduce((n,i)=>n+i.count,0)
-      result.inventory_after=wheatCount()
-    }finally{container.close()}
-    if(result.container_after!==0||result.inventory_after!==1)throw Error('transfer not observed')
+      result.window_player_after=windowPlayerWheat(container)
+      result.inventory_while_window_open=wheatCount()
+    }finally{await container.close()}
+    await bot.waitForTicks(4)
+    result.window_closed=bot.currentWindow===null
+    result.inventory_after=wheatCount()
+    // Request the independent authoritative witness even if the client's
+    // observed counts are wrong. A discrepancy still fails acceptance.
+    fs.writeFileSync(env.H115_RESULT,JSON.stringify(result,null,2)+'\n')
     fs.writeFileSync(env.H115_TRANSFER,'done\n')
     await waitFile(env.H115_VERIFIED,20000)
     result.official_witness_seen=true
+    if(!result.window_closed||result.container_after!==0||
+       result.window_player_after!==1||result.inventory_after!==1)throw Error('transfer not observed consistently across both views')
     finish(0)
   }catch(e){finish(1,e)}
 })

@@ -1,0 +1,71 @@
+name: H118 pinned Mojang 26.3 barrel OGG -> PCM source-metrics interview
+on:
+  pull_request:
+    paths:
+      - 'tools/h118_official_barrel_pcm.py'
+      - 'tests/test_h118_official_barrel_pcm.py'
+      - 'evidence/h118/barrel-official-source-audio.json'
+      - '.github/workflows/h118-barrel-audio-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h118-audio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  strict-original-packet-and-asset-falsifiers:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p 'test_h118_official_barrel_pcm.py' -v
+
+  official-source-waveform-first:
+    # First actual official source-decode result GHA 47433308942 preserved.
+    # No repeated copyrighted asset network/decode on ordinary PR updates.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require actual Vorbis decoder, bounded package acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            timeout -k 5s 70s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+            timeout -k 5s 85s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -version | head -n 2
+      - name: Read original historical packets and decode genuine Mojang-indexed OGG to bounded PCM metrics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h118-audio"
+          python3 -B tools/h118_official_barrel_pcm.py \
+            --version probes/26.3-release-identity.json \
+            --h116 evidence/h116/workbay-window-observation-first-native-pass.json \
+            --out "$RUNNER_TEMP/h118-audio/audio-source-report.json"
+          python3 - "$RUNNER_TEMP/h118-audio/audio-source-report.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert p["status"]=="ACTUAL_OFFICIAL_AUDIO_ASSETS_DECODED_BOUNDED"
+          assert p["actual_asset_count"]==3
+          assert all(x["waveform"]["pcm16_samples"]>100 for x in p["clips"])
+          assert not p["matched_exact_played_variant_to_packet"]
+          assert not p["real_stock_client_audio_capture"]
+          assert not p["licensed_audio_bytes_published"]
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h118-asset-hashes-and-pcm-metrics-no-licensed-audio
+          path: ${{ runner.temp }}/h118-audio/audio-source-report.json
+          retention-days: 2
+          if-no-files-found: warn
