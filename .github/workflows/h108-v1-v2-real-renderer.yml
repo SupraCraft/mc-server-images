@@ -32,7 +32,9 @@ jobs:
       - run: python3 -B -m unittest discover -s tests -p 'test_h108_fixed_camera_review.py' -v
 
   first-real-same-camera-v1-v2-capture:
-    if: github.event.repository.private == false
+    # First actual public GHA run 47267272056 is immutable and still owns the
+    # costly paired source render. Future heavyweight execution manual-only.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
