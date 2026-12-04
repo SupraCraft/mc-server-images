@@ -63,7 +63,14 @@ jobs:
           r=json.load(open(sys.argv[1]))
           assert len(r["cases"])==7
           assert r["changed_blob_count"]==3 and r["unchanged_blob_count"]==4
-          assert all(x["status"] in ("UNCHANGED_PRIOR_REVIEW_CARRIES","VISUAL_REVIEW_REQUIRED") for x in r["cases"])
+          assert all(x["status"] in ("UNCHANGED_PRIOR_REVIEW_CARRIES","VISUAL_REVIEW_REQUIRED","CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON") for x in r["cases"])
+          assert r["unmatched_camera_count"]==1
+          after={x["frame"]:x for x in r["cases"]}
+          assert after["02_after_walk.jpg"]["camera_change_confounds_pixel_improvement"]
+          assert 0.21 < after["02_after_walk.jpg"]["camera_displacement_blocks"] < 0.22
+          assert after["02_after_walk.jpg"]["status"]=="CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON"
+          assert after["05_landmark_distance.jpg"]["camera_matched"]
+          assert after["06_terrain_probe.jpg"]["camera_matched"]
           assert r["source_files_authenticated_by_git_blob"] and r["raw_images_decoded"]
           assert not r["design_changes_verified_as_improvement"]
           assert not r["stock_client_verified"] and not r["lantern_story_visual_accepted"]
