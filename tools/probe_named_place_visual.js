@@ -461,6 +461,12 @@ async function main () {
       visualSession, '06_terrain_probe', [0, 96, 16], [0, 69, 16]
     ))
 
+    // Source-authored fixed views of the work facilities, identical for v2/v3.
+    // Positions are feet coordinates; renderer adds its player eye height.
+    views.push(await captureOneFrame(visualSession, '08_workbay_east', [0, 71, -1], [6, 72, -2]))
+    views.push(await captureOneFrame(visualSession, '09_workbay_west', [0, 71, 2], [-6, 72, -3]))
+    views.push(await captureOneFrame(visualSession, '10_workbay_aisle', [0, 71, -4], [0, 72.5, 5]))
+
     const presentation = await capturePresentationSequences(
       visualSession,
       visualRoute.presentation_standard

@@ -1,0 +1,95 @@
+name: H114 real v2-v3 workbay matched visual and grounded threshold
+on:
+  pull_request:
+    paths:
+      - 'tools/h114_redroof_workbay_doe.py'
+      - 'tools/h114_compare_workbay.py'
+      - 'tools/probe_named_place_visual_26_3.py'
+      - 'tools/probe_named_place_visual.js'
+      - '.github/workflows/h114-workbay-real-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h114-workbay-render-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --check tools/probe_named_place_visual.js
+      - run: python3 -m py_compile tools/probe_named_place_visual_26_3.py tools/h114_compare_workbay.py
+      - run: python3 -B -m unittest discover -s tests -p test_h114_redroof_workbay_doe.py -v
+      - run: python3 -B -m unittest discover -s tests -p test_h108_fixed_camera_review.py -v
+  native-render:
+    needs: source
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Bounded Linux headless renderer dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout -k 5s 90s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+          timeout -k 5s 130s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends \
+            xvfb libgl1-mesa-dev libglu1-mesa-dev libglew-dev libxi-dev mesa-utils \
+            libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev ffmpeg
+      - name: Existing pinned exact-26.3 Prismarine client, viewer and image comparer
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_root="$RUNNER_TEMP/h108-prismarine"
+          viewer_root="$RUNNER_TEMP/h108-viewer"
+          bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
+          bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
+          echo "NODE_PATH=$viewer_root/local-node_modules:$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - name: Render fresh v2 control and full v3 treatment at identical fixed poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/h114-workbay-render"
+          mkdir -p "$root/baseline" "$root/candidate" "$root/qa"
+          xvfb-run -a -s "-ac -screen 0 1280x1024x24" \
+            python3 -B tools/probe_named_place_visual_26_3.py --candidate v2 \
+              --evidence probes/26.3-release-identity.json --output-dir "$root/baseline"
+          xvfb-run -a -s "-ac -screen 0 1280x1024x24" \
+            python3 -B tools/probe_named_place_visual_26_3.py --candidate v3 \
+              --evidence probes/26.3-release-identity.json --output-dir "$root/candidate"
+          python3 -B tools/h114_compare_workbay.py --baseline "$root/baseline" \
+            --candidate "$root/candidate" --out "$root/qa"
+      - name: Retain actual pixels and raw logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: h114-v2-v3-actual-pixels
+          path: |
+            ${{ runner.temp }}/h114-workbay-render/qa/*
+            ${{ runner.temp }}/h114-workbay-render/baseline/*.jpg
+            ${{ runner.temp }}/h114-workbay-render/candidate/*.jpg
+            ${{ runner.temp }}/h114-workbay-render/baseline/*receipt.json
+            ${{ runner.temp }}/h114-workbay-render/candidate/*receipt.json
+            ${{ runner.temp }}/h114-workbay-render/baseline/server.log
+            ${{ runner.temp }}/h114-workbay-render/candidate/server.log
+          retention-days: 7
+          if-no-files-found: warn

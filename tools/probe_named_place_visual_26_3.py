@@ -200,7 +200,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--evidence", type=Path, required=True)
     ap.add_argument("--output-dir", type=Path, required=True)
-    ap.add_argument("--candidate", choices=("v1","v2"), default="v1")
+    ap.add_argument("--candidate", choices=("v1","v2","v3"), default="v1")
     args = ap.parse_args()
 
     evidence = json.loads(args.evidence.read_text("utf-8"))
@@ -225,6 +225,8 @@ def main() -> int:
         server_jar = root / "server.jar"
         download_verified_server(evidence, server_jar)
         write_server_config(root)
+        properties=root/"server.properties"
+        properties.write_text(properties.read_text()+"server-ip=127.0.0.1\n")
 
         log_path = root / "server.log"
         with log_path.open("w+", encoding="utf-8") as log:
@@ -240,13 +242,23 @@ def main() -> int:
             try:
                 status = wait_server(server, protocol)
                 build_barn_fixture(server)
-                if args.candidate == "v2":
+                if args.candidate in ("v2","v3"):
                     # Apply a distinct, reviewable candidate over the historic v1
                     # fixture. Do not write to old immutable artifacts/worlds.
                     from h108_redroof_v2_candidate import commands as v2_commands
                     for candidate_command in v2_commands():
                         send(server, candidate_command)
                     time.sleep(2)
+                    # Compare exact v2 control with H114 full work-bay treatment.
+                    from h114_redroof_workbay_doe import treatment, checks, observe, SERVER_SHA256
+                    import hashlib
+                    if hashlib.sha256(server_jar.read_bytes()).hexdigest()!=SERVER_SHA256:
+                        raise RuntimeError("H114 official server identity mismatch")
+                    cell = "111" if args.candidate == "v3" else "000"
+                    for command in treatment(cell):
+                        send(server, command)
+                    for group, predicates in checks(cell).items():
+                        observe(server,log_path,"H114_RENDER_"+cell+"_"+group.upper(),predicates)
 
                 ready = root / "bot.ready"
                 setup_ready = root / "setup.ready"
@@ -315,14 +327,14 @@ def main() -> int:
                 verify_threshold(receipt)
                 # Official block-state check is independent of renderer pixels.
                 # Preserve the v1 predicate exactly in the historic branch.
-                if args.candidate == "v2":
+                if args.candidate in ("v2","v3"):
                     send(
                         server,
                         "execute "
                         "if block -14 70 6 minecraft:oak_fence_gate "
                         "if block 14 70 6 minecraft:oak_fence_gate "
                         "if block -14 70 0 minecraft:air "
-                        "if block -6 70 -1 minecraft:barrel "
+                        f"if block -6 {71 if args.candidate == 'v3' else 70} -1 minecraft:barrel "
                         "if block 2 86 0 minecraft:glass_pane "
                         "if block 0 90 0 minecraft:lantern "
                         "if block 22 69 18 minecraft:grass_block "
@@ -371,11 +383,13 @@ def main() -> int:
                     except Exception:
                         server.kill()
                         server.wait(timeout=10)
+                log.flush()
+                shutil.copyfile(log_path,args.output_dir/"server.log")
 
         if exit_code != 0:
             raise RuntimeError(f"server exit code {exit_code}")
         fixture_marker = (
-            "SUPRACRAFT_V2_VISUAL_FIXTURE_OK" if args.candidate == "v2"
+            "SUPRACRAFT_V2_VISUAL_FIXTURE_OK" if args.candidate in ("v2","v3")
             else "SUPRACRAFT_VISUAL_FIXTURE_OK"
         )
         if not marker_present(server_log, fixture_marker):
@@ -389,9 +403,12 @@ def main() -> int:
 
         receipt["candidate_variant"] = args.candidate
         receipt["candidate_status"] = (
-            "NEW_PUBLIC_GEOMETRY_PENDING_VISUAL_REVIEW" if args.candidate == "v2"
+            "NEW_PUBLIC_GEOMETRY_PENDING_VISUAL_REVIEW" if args.candidate in ("v2","v3")
             else "HISTORICAL_BASELINE_CONTROL_NOT_NEW_QUALIFICATION"
         )
+        if args.candidate in ("v2","v3"):
+            receipt["workbay_doe_cell"] = cell
+            receipt["workbay_native_checks"] = list(checks(cell))
         receipt["historic_visual_evidence_preserved"] = True
         receipt["official_server_verified"] = True
         receipt["status_protocol"] = int(status.get("version", {}).get("protocol", -1))
