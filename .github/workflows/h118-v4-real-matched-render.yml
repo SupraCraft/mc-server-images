@@ -28,9 +28,9 @@ jobs:
       - run: python3 -B -m unittest discover -s tests -p 'test_h118_v4_real_render.py' -v
 
   original-source-real-native-render-v3-v4:
-    # First actual original source GHA 47434256632 remains immutable.
-    # Never reexecute expensive 26.3 native renderer on housekeeping commits.
-    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    # Corrected H118 v4 overlay is a NEW treatment after first original
+    # source masking failure. Exactly one new full same-camera v3/v4 native run.
+    if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
