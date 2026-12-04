@@ -1,0 +1,70 @@
+name: H107 original-pixel visual critique -> actionable REVISE cards (public)
+on:
+  pull_request:
+    paths:
+      - 'spec/h107-redroof-visual-corrective-actions.json'
+      - 'evidence/h107/redroof-first-source-linked-correction-cards.json'
+      - 'tools/h107_admit_visual_corrections.py'
+      - 'tests/test_h107_visual_corrective_cards.py'
+      - '.github/workflows/h107-visual-correction-admission.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h107-visual-feedback-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  falsify-unsourced-critique:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run exact citation, source, visual and gameplay acceptance negatives
+        run: python3 -B -m unittest discover -s tests -p 'test_h107_visual_corrective_cards.py' -v
+
+  derive-actual-source-linked-feedback:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Checkout exact H106 reviewed original camera assets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: SupraCraft/mc-server-images
+          ref: 33cec1ac88ab573c260a30d3cdfe50658e436448
+          path: baseline
+          persist-credentials: false
+      - name: Check image Git blobs against H106 and create actionable correction cards
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h107-visual-feedback"
+          python3 -B tools/h107_admit_visual_corrections.py \
+            --ledger spec/h107-redroof-visual-corrective-actions.json \
+            --source-dir baseline \
+            --out "$RUNNER_TEMP/h107-visual-feedback/actions.json"
+          python3 - "$RUNNER_TEMP/h107-visual-feedback/actions.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["actual_source_image_blobs_verified"]
+          assert r["corrective_action_count"]==5
+          assert r["source_image_count"]==6
+          assert not r["visual_design_revised"]
+          assert not r["stock_client_verified"]
+          assert not r["private_lantern_story_accepted"]
+          print("REAL SOURCE PHOTO FILES VERIFIED, FIVE REVISE CARDS ISSUED - NO SELF-PROMOTION")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h107-source-linked-redroof-visual-corrective-actions
+          path: ${{ runner.temp }}/h107-visual-feedback/actions.json
+          retention-days: 3
+          if-no-files-found: warn
