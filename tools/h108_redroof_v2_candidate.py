@@ -156,7 +156,7 @@ def run(evidence):
                 before=wait_marker(log_path,proc,"H108_BASELINE_ACCEPTED",
                     "execute if block -14 70 0 minecraft:oak_fence "
                     "if block 22 69 18 minecraft:dirt "
-                    "if block 0 85 0 minecraft:red_terracotta")
+                    "if block 0 88 0 minecraft:lantern")
                 for command in commands():
                     send(proc,command)
                 time.sleep(2)
