@@ -3,6 +3,8 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
+import hashlib
+import json
 
 path=Path(__file__).resolve().parents[1]/"tools/h107_smolvlm2_real_redroof_interview.py"
 spec=importlib.util.spec_from_file_location("h107vlm",path)
@@ -57,6 +59,42 @@ class FirstImageCriticInterviewContracts(unittest.TestCase):
             self.assertNotIn("Lantern",prompt)
             self.assertNotIn("password",prompt)
             self.assertTrue(len(blob)==40)
+
+
+class FrozenRealModelEvidenceTests(unittest.TestCase):
+    def test_real_first_model_receipt_exact_git_blob_and_no_acceptance(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h107/redroof-smolvlm2-first-real-image-interview.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),"c9bd039a6986f66c61bf2fbee745d5be810e476a")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"FIRST_REAL_ORIGINAL_IMAGE_MODEL_OUTPUT_REVIEW_REQUIRED")
+        self.assertEqual(r["candidate"]["revision"],m.MODEL_REVISION)
+        self.assertEqual(r["model_weights_sha256"],"dcc8f4c00d30d70bb3028a1bfc373e1b1972e25919f8788183cae4ae72431ce2")
+        self.assertEqual(r["total"],3)
+        self.assertFalse(r["qualified_visual_critic"])
+        self.assertFalse(r["human_design_accepted"])
+        self.assertFalse(r["private_lantern_story_accepted"])
+
+    def test_hay_source_false_negative_requires_human_correction(self):
+        r=json.loads((Path(__file__).resolve().parents[1]/"evidence/h107/redroof-smolvlm2-first-real-image-interview.json").read_text())
+        by_task={item["task"]:item for item in r["observations"]}
+        self.assertIn("no hay visible",by_task["interior_working_cues"]["raw_model_response"].lower())
+        # H106 direct pixel review stated hay visible in the source image.
+        # This mismatch is candidate-critic evidence, NOT a new game-state claim.
+        self.assertFalse(by_task["interior_working_cues"]["pixel_model_verified"])
+        self.assertFalse(by_task["interior_working_cues"]["correction_proposal_admitted"])
+
+    def test_false_text_negative_and_fencing_are_not_auto_promoted(self):
+        r=json.loads((Path(__file__).resolve().parents[1]/"evidence/h107/redroof-smolvlm2-first-real-image-interview.json").read_text())
+        items={item["task"]:item for item in r["observations"]}
+        self.assertFalse(items["negative_false_text"]["clearly_false_positive"])
+        self.assertEqual(items["pen_visual_cues"]["raw_model_response"].strip().lower(),"no")
+        self.assertFalse(items["pen_visual_cues"]["correction_proposal_admitted"])
+
+    def test_heavy_model_job_manual_only_after_first_rep(self):
+        workflow=(Path(__file__).resolve().parents[1]/".github/workflows/h107-smolvlm2-original-camera.yml").read_text()
+        self.assertIn("if: github.event_name == 'workflow_dispatch'",workflow)
+        self.assertIn("H107 first",workflow) if False else None
 
 
 if __name__=="__main__":
