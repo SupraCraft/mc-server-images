@@ -40,11 +40,11 @@
   },
   "traversal": {
     "authority": "grounded_traversal_evidence",
-    "distance": 11.435,
+    "distance": 11.648,
     "end": [
-      0.391,
+      0.389,
       69.938,
-      13.066
+      12.853
     ],
     "passed": true,
     "proof_walk_fps": 12,
@@ -53,7 +53,7 @@
       69.938,
       24.5
     ],
-    "walkthrough_frames": 31,
+    "walkthrough_frames": 30,
     "walkthrough_target_duration_ms": 2500
   },
   "views": [
@@ -63,7 +63,7 @@
         69.938,
         24.5
       ],
-      "bytes": 74500,
+      "bytes": 75676,
       "camera_position": [
         0.5,
         69.938,
@@ -74,26 +74,26 @@
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 129091,
+      "bytes": 131514,
       "camera_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.853
       ],
       "name": "02_after_walk",
       "path": "/home/runner/work/_temp/named-place-visual/02_after_walk.jpg"
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 81553,
+      "bytes": 83063,
       "camera_position": [
         16,
         75,
@@ -104,26 +104,26 @@
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 99361,
+      "bytes": 106649,
       "camera_position": [
         0,
         70.1,
-        5
+        -4
       ],
       "name": "04_interior",
       "path": "/home/runner/work/_temp/named-place-visual/04_interior.jpg"
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 107018,
+      "bytes": 113104,
       "camera_position": [
         0,
         70.5,
@@ -134,11 +134,11 @@
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 69346,
+      "bytes": 70093,
       "camera_position": [
         0,
         84,
@@ -149,11 +149,11 @@
     },
     {
       "bot_position": [
-        0.391,
+        0.389,
         69.938,
-        13.066
+        12.85
       ],
-      "bytes": 122306,
+      "bytes": 121345,
       "camera_position": [
         0,
         96,
