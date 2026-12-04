@@ -1,0 +1,20 @@
+{
+  "schema": "h116-native-workbay-corrected-first-pass/v1",
+  "run_id": 47361857548,
+  "job_id": 145141297404,
+  "source_head": "09fd103b0ee0193d2276a4d44431092fdc4ba31e",
+  "scope": "Original native job stdout, timestamps removed; ordinary client and official transfer witness; no waveform/human/stock-client acceptance",
+  "stdout": [
+    "{\"cell\": \"000\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"observed\": {\"actual_activation_packets\": 1, \"actual_close_packets\": 1, \"actual_window_clicks\": 2, \"aisle\": [0.5, 70, -1.054], \"audio_waveform_captured\": false, \"human_accepted\": false, \"inventory_after_close\": 1, \"inventory_while_window_open\": 0, \"sound_packet_count\": 2, \"sound_packet_names\": [\"sound_effect\"], \"start\": [0.5, 69.938, 9.5], \"station\": [-3.794, 70, -1.073], \"window_player_after\": 1}, \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"server_transfer_observed\": true, \"status\": \"PASS_BOUNDED_ORDINARY_PLAYER_WORKBAY_TRANSFER\", \"stock_client_accepted\": false, \"transcript_sha256\": \"c09f01626f7afee5425adc4d6d3ed74db4a6f928ba1a7ea722b924fb5d373095\"}",
+    "{\"cell\": \"111\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"observed\": {\"actual_activation_packets\": 1, \"actual_close_packets\": 1, \"actual_window_clicks\": 2, \"aisle\": [0.5, 70, -1.054], \"audio_waveform_captured\": false, \"human_accepted\": false, \"inventory_after_close\": 1, \"inventory_while_window_open\": 0, \"sound_packet_count\": 2, \"sound_packet_names\": [\"sound_effect\"], \"start\": [0.5, 69.938, 9.5], \"station\": [-3.794, 70, -1.073], \"window_player_after\": 1}, \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"server_transfer_observed\": true, \"status\": \"PASS_BOUNDED_ORDINARY_PLAYER_WORKBAY_TRANSFER\", \"stock_client_accepted\": false, \"transcript_sha256\": \"06b9e65b4aea561f322cca7073dfc8dd58426c39af351608e6630abc8f5fd104\"}"
+  ],
+  "artifacts": [
+    {
+      "id": 15855391482,
+      "name": "h115-workbay-use-first-native",
+      "reported_digest": "sha256:1f30d5f0ee67f1f5f04c5da3d6a307ee8f611bd643de9eba03c72d1a0b4811e4",
+      "size_in_bytes": 14213,
+      "raw_zip_independently_downloaded": false
+    }
+  ]
+}
