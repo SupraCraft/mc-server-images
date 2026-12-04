@@ -1,0 +1,16 @@
+{
+  "schema": "h115-workbay-use-first-red-readback/v1",
+  "run_id": 47317718690,
+  "job_id": 144988971634,
+  "source_head": "ee81a5919d20349e51cbf11e8db2d16a1a71500b",
+  "stdout": [
+    "2026-12-04T10:38:55.7963591Z {\"cell\": \"000\", \"error\": \"RuntimeError: client exited before ready\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"status\": \"FIRST_RED\", \"stock_client_accepted\": false, \"transcript_sha256\": \"ac8eb4caaeebf10fb767bdc47dde3ea5b67db47d9020c8ec7b9b1837aa211b71\"}",
+    "2026-12-04T10:39:08.9112987Z {\"cell\": \"111\", \"error\": \"RuntimeError: client exited before ready\", \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"private_lantern_accepted\": false, \"schema\": \"h115-workbay-native-use/v1\", \"status\": \"FIRST_RED\", \"stock_client_accepted\": false, \"transcript_sha256\": \"1ffdad661aee6ec42e055af3fca8a6e861ac2a372b2ccdc821682878666dc2cb\"}"
+  ],
+  "artifact": {
+    "id": 15832226383,
+    "reported_digest": "sha256:b42e993fb740f4b78cabf5edddbde51ad8cb58e75aabe0b7ddbf5a1c5050eeeb",
+    "raw_zip_independently_downloaded": false
+  },
+  "scope": "both native cells stopped before client readiness; no player or audio result"
+}
