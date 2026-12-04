@@ -1,0 +1,32 @@
+{
+  "schema": "supracraft-h118-first-render-native-wayfinding-red/v1",
+  "source_run_id": 47434256632,
+  "source_job_id": 145395232379,
+  "source_head": "7c2848da86cbacb2c4368365cc664166a2515761",
+  "status": "FIRST_ACTUAL_RENDER_RED_INHERITED_WAYFINDING",
+  "failure_marker": "H115_RENDER_111_WAYFINDING",
+  "original_error": "RuntimeError: missing official witness: H115_RENDER_111_WAYFINDING",
+  "failure_stage": "actual_original_v3_v4_real_native_world_after_build_success_before_comparison",
+  "independently_observed_steps": {
+    "graphics_dependencies": "success",
+    "native_client_and_viewer": "success",
+    "source_contract": "success",
+    "actual_renderer_world": "failure"
+  },
+  "source_root_cause": "Original H118 v4 divider at x +/-3,y70,z2..4 overwrote H115 111 wayfinding air cells. First H118 native source run checked inherited groups only before overlay.",
+  "original_artifact": {
+    "id": 15894897097,
+    "provider_reported_zip_sha256": "c31ca2b56517eb05d6c4afa182db87ecd6e9f4710fd970e70577add884f94a61",
+    "zip_bytes_independently_downloaded": false,
+    "contains_partial_frames": true
+  },
+  "corrected_treatment": "Move low fences to x +/-4,y70,z-4..-2 and independently require all seven inherited v3 checks after overlay plus five new H118 checks",
+  "corrected_native_source_run_id": 47434905152,
+  "corrected_real_renderer_run_id": 47435558146,
+  "source_first_failure_retained": true,
+  "model_quality_tested": false,
+  "visual_quality_tested": false,
+  "no_unqualified_world_zip_promoted": true,
+  "stock_client_verified": false,
+  "private_lantern_accepted": false
+}

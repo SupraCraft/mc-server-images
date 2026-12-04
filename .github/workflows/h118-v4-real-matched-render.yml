@@ -1,0 +1,107 @@
+name: H118 actual Redroof v3/v4 compact hay matched-camera native render
+on:
+  pull_request:
+    paths:
+      - 'tools/h118_v4_render_overlay.py'
+      - 'tools/h118_compare_real_v4.py'
+      - 'tests/test_h118_v4_real_render.py'
+      - '.github/workflows/h118-v4-real-matched-render.yml'
+      - 'evidence/h118/v3-v4-first-real-pixels.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h118-workbay-real-pixels-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-composed-v3-v4-real-image-contract:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -m py_compile tools/h118_v4_render_overlay.py tools/h118_compare_real_v4.py
+      - run: python3 -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - run: python3 -B -m unittest discover -s tests -p 'test_h118_v4_real_render.py' -v
+
+  original-source-real-native-render-v3-v4:
+    # First old RED 47434256632; corrected new source 47435558146 started.
+    # Both immutable. Heavy native viewer jobs manual-only on future PR edits.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Bounded Linux OpenGL/FFmpeg system prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout -k 5s 90s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update -qq
+          timeout -k 5s 130s sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y --no-install-recommends \
+            xvfb libgl1-mesa-dev libglu1-mesa-dev libglew-dev libxi-dev mesa-utils \
+            libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev ffmpeg
+      - name: Source-pinned exact-26.3 native client and viewer
+        shell: bash
+        run: |
+          set -euo pipefail
+          runtime_root="$RUNNER_TEMP/h118-prismarine"
+          viewer_root="$RUNNER_TEMP/h118-viewer"
+          bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
+          bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
+          echo "NODE_PATH=$viewer_root/local-node_modules:$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - name: Real original v3 and composed new v4, separate official worlds, fixed image-pose comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/h118-v4-real"
+          mkdir -p "$root/control" "$root/combined" "$root/compare"
+          xvfb-run -a -s "-ac -screen 0 1280x1024x24" \
+            python3 -B tools/h118_v4_render_overlay.py \
+              --variant 00 --evidence probes/26.3-release-identity.json \
+              --out "$root/control"
+          xvfb-run -a -s "-ac -screen 0 1280x1024x24" \
+            python3 -B tools/h118_v4_render_overlay.py \
+              --variant 11 --evidence probes/26.3-release-identity.json \
+              --out "$root/combined"
+          python3 -B tools/h118_compare_real_v4.py \
+            --control "$root/control" --candidate "$root/combined" \
+            --out "$root/compare"
+          python3 - "$root/compare/comparison.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          assert p["status"]=="ACTUAL_MINECRAFT_V3_V4_PIXELS_READY_FOR_INDEPENDENT_DESIGN_REVIEW"
+          assert p["frame_count"]==4 and all(v["pose_matched"] for v in p["frames"])
+          assert p["actual_grounds_and_native_state_witnesses"]
+          assert not p["pixel_delta_proves_aesthetic_quality"]
+          assert not p["stock_client_verified"] and not p["human_visual_accepted"]
+          PY
+      - name: Retain original source screenshots and comparison, no v4 misattributed HIL ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h118-original-v3-v4-actual-matched-screenshots
+          path: |
+            ${{ runner.temp }}/h118-v4-real/compare/*
+            ${{ runner.temp }}/h118-v4-real/control/*.jpg
+            ${{ runner.temp }}/h118-v4-real/combined/*.jpg
+            ${{ runner.temp }}/h118-v4-real/control/*receipt.json
+            ${{ runner.temp }}/h118-v4-real/combined/*receipt.json
+          retention-days: 3
+          if-no-files-found: warn

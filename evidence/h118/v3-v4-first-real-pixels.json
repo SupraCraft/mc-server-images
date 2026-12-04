@@ -1,0 +1,70 @@
+{
+  "actual_grounds_and_native_state_witnesses": true,
+  "actual_player_workbay_use_tested_in_this_render": false,
+  "contact_sheet_sha256": "63028b1f2478a4a65d983446b0c6167f5cf58e293f184a0e5914c1d0a51bf1d0",
+  "frame_count": 4,
+  "frames": [
+    {
+      "aesthetic_improvement_proven": false,
+      "pixel_delta_fraction": 0.00213,
+      "pose_matched": true,
+      "v3_sha256": "33a798a3fa40710ebc668949762dc1f84450a59752b358293d385e97b6e5bf96",
+      "v4_sha256": "9d79c0ab4fcfda9f06f0f3b119ec39ceb0235c648c6dbc75841200aae1a58cd1",
+      "view": "02b_fixed_threshold"
+    },
+    {
+      "aesthetic_improvement_proven": false,
+      "pixel_delta_fraction": 0.11075,
+      "pose_matched": true,
+      "v3_sha256": "666ee81c9fbece1409d1fd8dade47426317bf383d71c705dac5bf4d9b8cf75f8",
+      "v4_sha256": "2281cc32cda9c5363fbfb856858f32fca7eec8806d3710c26426b6a222647f07",
+      "view": "08_workbay_east"
+    },
+    {
+      "aesthetic_improvement_proven": false,
+      "pixel_delta_fraction": 0.09197,
+      "pose_matched": true,
+      "v3_sha256": "a92f762ab592e4c760eda3a793ba8b259ee8522d17f33971c16dff1600ce8cf4",
+      "v4_sha256": "762c22bab3978787abc3e483bc64b2f8a5971a2d26ce00d32f0b85c8d73fd982",
+      "view": "09_workbay_west"
+    },
+    {
+      "aesthetic_improvement_proven": false,
+      "pixel_delta_fraction": 0.14968,
+      "pose_matched": true,
+      "v3_sha256": "0bb8bceedde960674e79d7c75ca619b4419fd4dff0c84f8f1ab7b48967fcba1e",
+      "v4_sha256": "a25ea3ac11f6c6631c393e08e59434ba642050b638161c0aa2e7202c5da87298",
+      "view": "10_workbay_aisle"
+    }
+  ],
+  "human_visual_accepted": false,
+  "pixel_delta_proves_aesthetic_quality": false,
+  "private_lantern_accepted": false,
+  "protocol": 777,
+  "review_preview_sha256": "8706e2a18174ebb1e9bfca371c58b5aff3126fb4bffa8eaa6f460200e2fea907",
+  "schema": "supracraft-h118-original-matched-v3-v4-real-pixel/v1",
+  "source_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+  "source_match": {
+    "camera_position": [
+      0.5,
+      69.938,
+      14
+    ],
+    "camera_target": [
+      0,
+      72.5,
+      5
+    ],
+    "human_visual_accepted": false,
+    "pixel_quality_improvement_verified": false,
+    "private_lantern_accepted": false,
+    "same_authored_pose": true,
+    "schema": "supracraft-h108-matched-camera-review/v1",
+    "separate_grounded_threshold_gameplay_witnesses": true,
+    "status": "POSE_MATCHED_CANDIDATE_COMPARISON_REVIEW_REQUIRED",
+    "stock_vanilla_client_verified": false
+  },
+  "status": "ACTUAL_MINECRAFT_V3_V4_PIXELS_READY_FOR_INDEPENDENT_DESIGN_REVIEW",
+  "stock_client_verified": false,
+  "version": "26.3"
+}
