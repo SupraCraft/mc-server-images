@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'spec/h107-redroof-visual-corrective-actions.json'
+      - 'evidence/h107/redroof-first-source-linked-correction-cards.json'
       - 'tools/h107_admit_visual_corrections.py'
       - 'tests/test_h107_visual_corrective_cards.py'
       - '.github/workflows/h107-visual-correction-admission.yml'
