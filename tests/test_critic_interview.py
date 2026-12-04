@@ -138,6 +138,33 @@ class EvidenceGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "INVALID_IMAGE_REGION"):
             accept(self.media, self.response)
 
+    def test_video_frame_claim_cannot_avoid_time_by_using_image_modality(self):
+        item = self.response["observations"][0]
+        item["modality"] = "image"
+        item.pop("time_ms")
+        item["region"] = [0.1, 0.1, 0.9, 0.9]
+        with self.assertRaisesRegex(ValueError, "IMAGE_REQUIRES_STILL_RECEIPT"):
+            accept(self.media, self.response)
+
+    def test_unknown_kind_and_nonlist_tracks_refused(self):
+        for kind, tracks in (
+            ("scene", ["video"]),
+            ("video", "video"),
+            ("video", ["video", "video"]),
+            ("video", [{"type": "video"}]),
+        ):
+            with self.subTest(kind=kind, tracks=tracks):
+                self.media["kind"] = kind
+                self.media["tracks"] = tracks
+                with self.assertRaisesRegex(ValueError, "INVALID_MEDIA_KIND_OR_TRACKS"):
+                    accept(self.media, self.response)
+
+    def test_audio_kind_cannot_claim_visual_observation(self):
+        self.media["kind"] = "audio"
+        self.media["tracks"] = ["audio", "video"]
+        with self.assertRaisesRegex(ValueError, "AUDIO_ONLY_RECEIPT"):
+            accept(self.media, self.response)
+
     def test_authentication_forgery_refused(self):
         self.media["stock_client_verified"] = True
         with self.assertRaisesRegex(ValueError, "AUTHORITY_CLAIM_UNTRUSTED"):

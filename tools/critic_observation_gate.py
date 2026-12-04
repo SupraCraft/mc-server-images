@@ -85,8 +85,12 @@ def accept(media, response):
             raise ValueError("ABSTENTION_MUST_BE_EXPLICIT")
     elif not observations:
         raise ValueError("OBSERVATIONS_REQUIRED")
-    tracks = media.get("tracks", [])
+    tracks = media.get("tracks")
     kind = media.get("kind")
+    # A video is not a still-image receipt: otherwise a region-only model
+    # claim can evade the required frame timestamp.
+    if kind not in ("image", "video", "audio") or not isinstance(tracks, list) or not tracks or len(tracks) > 2 or any(type(t) is not str or t not in ("video", "audio") for t in tracks) or len(set(tracks)) != len(tracks):
+        raise ValueError("INVALID_MEDIA_KIND_OR_TRACKS")
     duration_ms = media.get("duration_ms")
     for idx, item in enumerate(observations):
         if not isinstance(item, dict):
@@ -94,6 +98,10 @@ def accept(media, response):
         modality = item.get("modality")
         if modality not in ("image", "video", "audio"):
             raise ValueError("INVALID_MODALITY")
+        if modality == "image" and kind != "image":
+            raise ValueError("IMAGE_REQUIRES_STILL_RECEIPT")
+        if kind == "audio" and modality != "audio":
+            raise ValueError("AUDIO_ONLY_RECEIPT")
         if modality == "audio" and "audio" not in tracks:
             raise ValueError("AUDIO_TRACK_ABSENT")
         if modality in ("image", "video") and "video" not in tracks:
