@@ -200,6 +200,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--evidence", type=Path, required=True)
     ap.add_argument("--output-dir", type=Path, required=True)
+    ap.add_argument("--candidate", choices=("v1","v2"), default="v1")
     args = ap.parse_args()
 
     evidence = json.loads(args.evidence.read_text("utf-8"))
@@ -239,6 +240,13 @@ def main() -> int:
             try:
                 status = wait_server(server, protocol)
                 build_barn_fixture(server)
+                if args.candidate == "v2":
+                    # Apply a distinct, reviewable candidate over the historic v1
+                    # fixture. Do not write to old immutable artifacts/worlds.
+                    from h108_redroof_v2_candidate import commands as v2_commands
+                    for candidate_command in v2_commands():
+                        send(server, candidate_command)
+                    time.sleep(2)
 
                 ready = root / "bot.ready"
                 setup_ready = root / "setup.ready"
@@ -305,27 +313,45 @@ def main() -> int:
                     )
 
                 verify_threshold(receipt)
-                # Independently require the actual corrected geometry on the
-                # official server, not just the cupola lantern or a saved image.
-                send(
-                    server,
-                    "execute "
-                    "if block -10 85 0 minecraft:red_terracotta "
-                    "if block 10 85 0 minecraft:red_terracotta "
-                    "if block 0 85 4 minecraft:air "
-                    "if block -12 70 0 minecraft:air "
-                    "if block 12 70 0 minecraft:air "
-                    "if block -12 70 5 minecraft:oak_fence_gate "
-                    "if block 12 70 5 minecraft:oak_fence_gate "
-                    "if block -14 70 0 minecraft:oak_fence "
-                    "if block 14 70 0 minecraft:oak_fence "
-                    "if block 0 69 6 minecraft:dark_oak_planks "
-                    "if block 0 70 5 minecraft:air "
-                    "if block -5 70 4 minecraft:hay_block "
-                    "if block 5 70 4 minecraft:hay_block "
-                    "if block 0 88 0 minecraft:lantern "
-                    "run say SUPRACRAFT_VISUAL_FIXTURE_OK",
-                )
+                # Official block-state check is independent of renderer pixels.
+                # Preserve the v1 predicate exactly in the historic branch.
+                if args.candidate == "v2":
+                    send(
+                        server,
+                        "execute "
+                        "if block -14 70 6 minecraft:oak_fence_gate "
+                        "if block 14 70 6 minecraft:oak_fence_gate "
+                        "if block -14 70 0 minecraft:air "
+                        "if block -6 70 -1 minecraft:barrel "
+                        "if block 2 86 0 minecraft:glass_pane "
+                        "if block 0 90 0 minecraft:lantern "
+                        "if block 22 69 18 minecraft:grass_block "
+                        "if block 0 69 40 minecraft:dirt_path "
+                        "if block 0 69 6 minecraft:dark_oak_planks "
+                        "run say SUPRACRAFT_V2_VISUAL_FIXTURE_OK"
+                    )
+                else:
+                    # Independently require the actual corrected geometry on the
+                    # official server, not just the cupola lantern or a saved image.
+                    send(
+                        server,
+                        "execute "
+                        "if block -10 85 0 minecraft:red_terracotta "
+                        "if block 10 85 0 minecraft:red_terracotta "
+                        "if block 0 85 4 minecraft:air "
+                        "if block -12 70 0 minecraft:air "
+                        "if block 12 70 0 minecraft:air "
+                        "if block -12 70 5 minecraft:oak_fence_gate "
+                        "if block 12 70 5 minecraft:oak_fence_gate "
+                        "if block -14 70 0 minecraft:oak_fence "
+                        "if block 14 70 0 minecraft:oak_fence "
+                        "if block 0 69 6 minecraft:dark_oak_planks "
+                        "if block 0 70 5 minecraft:air "
+                        "if block -5 70 4 minecraft:hay_block "
+                        "if block 5 70 4 minecraft:hay_block "
+                        "if block 0 88 0 minecraft:lantern "
+                        "run say SUPRACRAFT_VISUAL_FIXTURE_OK",
+                    )
                 time.sleep(1)
                 send(server, "save-all flush")
                 time.sleep(1)
@@ -348,8 +374,12 @@ def main() -> int:
 
         if exit_code != 0:
             raise RuntimeError(f"server exit code {exit_code}")
-        if not marker_present(server_log, "SUPRACRAFT_VISUAL_FIXTURE_OK"):
-            raise RuntimeError("official server did not verify visual fixture")
+        fixture_marker = (
+            "SUPRACRAFT_V2_VISUAL_FIXTURE_OK" if args.candidate == "v2"
+            else "SUPRACRAFT_VISUAL_FIXTURE_OK"
+        )
+        if not marker_present(server_log, fixture_marker):
+            raise RuntimeError("official server did not verify chosen visual fixture")
         errors = [
             line for line in server_log.splitlines()
             if "/ERROR]:" in line or "/ERROR] " in line
@@ -357,6 +387,12 @@ def main() -> int:
         if errors:
             raise RuntimeError("server emitted ERROR lines: " + " | ".join(errors[-20:]))
 
+        receipt["candidate_variant"] = args.candidate
+        receipt["candidate_status"] = (
+            "NEW_PUBLIC_GEOMETRY_PENDING_VISUAL_REVIEW" if args.candidate == "v2"
+            else "HISTORICAL_BASELINE_CONTROL_NOT_NEW_QUALIFICATION"
+        )
+        receipt["historic_visual_evidence_preserved"] = True
         receipt["official_server_verified"] = True
         receipt["status_protocol"] = int(status.get("version", {}).get("protocol", -1))
         receipt["chrome_executable"] = Path(chrome).name
