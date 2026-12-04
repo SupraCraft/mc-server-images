@@ -1,0 +1,67 @@
+name: H108 source-authored fixed-camera comparison and grounded threshold gate
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_named_place_visual.js'
+      - 'tools/h108_paired_camera_gate.py'
+      - 'tests/test_h108_fixed_camera_review.py'
+      - '.github/workflows/h108-camera-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h108-camera-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fixed-visual-camera-contract:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --check tools/probe_named_place_visual.js
+      - run: python3 -B -m unittest discover -s tests -p 'test_h108_fixed_camera_review.py' -v
+
+  standalone-independent-visual-pairing-cli:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Synthetic matched-camera CLI but no presentation/stock/HIL authority
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h108-camera"
+          python3 - "$RUNNER_TEMP/h108-camera" <<'PY'
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,"tests")
+          from test_h108_fixed_camera_review import receipt
+          p=Path(sys.argv[1])
+          (p/"a.json").write_text(json.dumps(receipt()))
+          (p/"b.json").write_text(json.dumps(receipt()))
+          PY
+          python3 tools/h108_paired_camera_gate.py \
+            --baseline "$RUNNER_TEMP/h108-camera/a.json" \
+            --candidate "$RUNNER_TEMP/h108-camera/b.json" \
+            --out "$RUNNER_TEMP/h108-camera/report.json"
+          python3 - "$RUNNER_TEMP/h108-camera/report.json" <<'PY'
+          import json,sys
+          j=json.load(open(sys.argv[1]))
+          assert j["same_authored_pose"]
+          assert j["separate_grounded_threshold_gameplay_witnesses"]
+          assert not j["pixel_quality_improvement_verified"]
+          assert not j["stock_vanilla_client_verified"]
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: h108-synthetic-camera-contract-only
+          path: ${{ runner.temp }}/h108-camera/report.json
+          retention-days: 2
+          if-no-files-found: error
