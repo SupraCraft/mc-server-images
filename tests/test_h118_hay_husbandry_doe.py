@@ -1,6 +1,8 @@
 """H118 independent v4 2×2 source/geometry/authority safeguards."""
 import importlib.util
 import itertools
+import hashlib
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -81,6 +83,25 @@ class H118HayFootprintTests(unittest.TestCase):
         self.assertEqual(old,27)
         self.assertEqual(compact,8)
         self.assertEqual(2*old-2*compact,38)
+
+
+class FrozenFirstRealNativeV4Tests(unittest.TestCase):
+    def test_exact_first_native_four_cell_receipt_and_source_blob(self):
+        raw=(ROOT/"evidence/h118/redroof-v4-first-native-doe.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),
+                         "eac15b4140f23c72a05d9b9724ec95a3528f66e9")
+        p=json.loads(raw)
+        self.assertEqual(p["source_run_id"],47433556789)
+        self.assertEqual(p["status"],"ORIGINAL_2X2_NATIVE_CELLS_ACCEPTED_BOUNDED")
+        self.assertEqual([x["cell"] for x in p["cells"]],list(m.CELLS))
+        self.assertTrue(all(x["status"]=="V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED" for x in p["cells"]))
+        self.assertTrue(all(len(x["new_group_witnesses"])==5 for x in p["cells"]))
+        self.assertTrue(all(len(x["v3_preserved_groups"])==7 for x in p["cells"]))
+        self.assertTrue(all(x["official_jar_sha256"]==m.SERVER_SHA256 for x in p["cells"]))
+        self.assertFalse(p["actual_player_use"])
+        self.assertFalse(p["actual_visual_quality"])
+        self.assertFalse(p["private_lantern_accepted"])
 
 
 if __name__=="__main__":
