@@ -9,7 +9,7 @@ const { Vec3 } = require('vec3')
 const port = Number(process.env.MC_PORT || 25581)
 const username = 'SupraCraftPen'
 const required = ['BOT_READY_FILE','BOT_SETUP_FILE','BOT_POSITION_FILE',
-  'BOT_WITNESS_FILE','BOT_RESULT_FILE']
+  'BOT_WITNESS_FILE','BOT_RESULT_FILE','BOT_TRACE_FILE']
 if (required.some(k => !process.env[k])) {
   throw new Error('incomplete H108 pen player source evidence envelope')
 }
@@ -34,11 +34,22 @@ const output = {
   stock_client: false, private_lantern: false
 }
 function persist () {
-  fs.writeFileSync(file('BOT_RESULT_FILE'), JSON.stringify(output, null, 2) + '\n')
+  const pending = file('BOT_RESULT_FILE') + '.pending'
+  fs.writeFileSync(pending, JSON.stringify(output, null, 2) + '\n')
+  fs.renameSync(pending, file('BOT_RESULT_FILE'))
 }
 const bot = mineflayer.createBot({
   host:'127.0.0.1',port,username,auth:'offline',version:'26.3'
 })
+
+// Record actual outgoing protocol operations; no console command is part of the treatment.
+const write = bot._client.write.bind(bot._client)
+bot._client.write = (name, data) => {
+  if (['block_place','use_item_on','position','position_look','look','chat_command','chat'].includes(name)) {
+    fs.appendFileSync(file('BOT_TRACE_FILE'), JSON.stringify({at:Date.now(),name,data},(_k,v)=>typeof v==='bigint'?v.toString():v)+'\n')
+  }
+  return write(name,data)
+}
 
 bot.on('error', err => {
   output.error = String(err && err.stack ? err.stack : err).slice(0,1000)
@@ -79,7 +90,7 @@ bot.once('spawn', async () => {
     }
     const p0 = bot.entity.position
     output.start = p0.toArray().map(n => Number(n.toFixed(3)))
-    if (Math.abs(p0.x + 14.5) > 0.8 || p0.z < 7 || p0.z > 11) {
+    if (Math.abs(p0.x + 13.5) > 0.35 || p0.z < 7 || p0.z > 11) {
       throw new Error('player not at authorized outside pen approach')
     }
     await bot.lookAt(new Vec3(-13.5,71,6.5), true)
@@ -90,7 +101,7 @@ bot.once('spawn', async () => {
     if (output.gate_after !== true) {
       throw new Error('gate did not open after real unprivileged activateBlock')
     }
-    await bot.lookAt(new Vec3(-14.5,p0.y + 1.62,0),true)
+    await bot.lookAt(new Vec3(-13.5,p0.y + 1.62,0),true)
     const until = Date.now() + 5500
     bot.setControlState('forward',true)
     try {
@@ -100,7 +111,7 @@ bot.once('spawn', async () => {
     } finally { bot.setControlState('forward',false) }
     const p=bot.entity.position
     output.end = p.toArray().map(n => Number(n.toFixed(3)))
-    output.inside = p.x > -17 && p.x < -12 && p.z > -6 && p.z < 5
+    output.inside = Math.abs(p.x + 13.5) < 0.8 && p.z >= 1 && p.z < 5
       && p.y >= 69.8 && p.y <= 71 && bot.entity.onGround === true
     if (!output.inside) {
       throw new Error('normal forward player movement did not enter pen: '+JSON.stringify(output.end))

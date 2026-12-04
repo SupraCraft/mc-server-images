@@ -8,6 +8,8 @@ import argparse
 import hashlib
 import json
 import os
+import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -17,7 +19,7 @@ from probe_named_place_visual_26_3 import (
     build_barn_fixture,write_server_config,send,
 )
 from h108_redroof_v2_candidate import (
-    commands,SERVER_SHA256,wait_marker,
+    commands,SERVER_SHA256,
 )
 from smoke_vanilla_runtime import download_verified_server,status_query
 
@@ -63,11 +65,28 @@ def wait_source(path,proc,timeout=35):
     raise RuntimeError("CLIENT_SOURCE_WITNESS_TIMEOUT:"+path.name)
 
 
-def verify_result(data,rc):
+def exact_marker(log, marker):
+    prefix = r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: \[Not Secure\] \[Server\] "
+    return any(re.fullmatch(prefix + re.escape(marker), line) for line in log.splitlines())
+
+
+def wait_marker(logpath, proc, marker, predicate, timeout=14):
+    start = time.monotonic()
+    while time.monotonic() - start < timeout:
+        send(proc, predicate + " run say " + marker)
+        time.sleep(0.5)
+        if exact_marker(logpath.read_text(encoding="utf-8", errors="replace"), marker):
+            return round(time.monotonic() - start, 3)
+    raise RuntimeError("OFFICIAL_MARKER_MISSING:" + marker)
+
+
+def verify_result(data, rc, packets, official_closed, official_inside):
     if not isinstance(data,dict) or data.get("schema")!="supracraft-h108-pen-player/v1":
         raise ValueError("CLIENT_SCHEMA_UNTRUSTED")
     if data.get("requested_version")!="26.3" or data.get("negotiated_version")!="26.3" or data.get("protocol")!=PROTOCOL:
         raise ValueError("CLIENT_VERSION_OR_PROTOCOL_CHANGED")
+    if data.get("player") != BOT or data.get("connected") is not True:
+        raise ValueError("CLIENT_IDENTITY_OR_CONNECTION_MISSING")
     if data.get("mode")!="unprivileged_real_client_gate_activation" or data.get("placed_or_teleported_by_bot") is not False:
         raise ValueError("CLIENT_ACTOR_AUTHORITY_FORGED")
     if rc!=0 or data.get("error") or data.get("kicked"):
@@ -78,12 +97,32 @@ def verify_result(data,rc):
         raise ValueError("NO_REAL_PLAYER_INSIDE_OFFICIAL_WITNESS")
     if data.get("stock_client") is not False or data.get("private_lantern") is not False:
         raise ValueError("IMPROPER_STOCK_OR_STORY_SELF_PROMOTION")
-    return {"start":data.get("start"),"end":data.get("end"),
-            "gate_transition":False,"actual_open_after":True,
-            "server_witness":True}
+    if official_closed is not True or official_inside is not True:
+        raise ValueError("OFFICIAL_WITNESS_MISSING")
+    start, end = data.get("start"), data.get("end")
+    for pos in (start, end):
+        if not (isinstance(pos, list) and len(pos) == 3 and
+                all(type(v) in (int,float) and -1000 < v < 1000 for v in pos)):
+            raise ValueError("INVALID_PLAYER_POSITION")
+    if not (abs(start[0]+13.5) <= .35 and 7 <= start[2] <= 11 and
+            abs(end[0]+13.5) < .8 and 1 <= end[2] < 5 and
+            69.8 <= start[1] <= 71 and 69.8 <= end[1] <= 71 and
+            abs(end[1]-start[1]) <= .5):
+        raise ValueError("PLAYER_POSITION_NOT_BOUNDED_PEN_ENTRY")
+    if not isinstance(packets,list) or any(p.get("name") in {"chat","chat_command"} for p in packets):
+        raise ValueError("CLIENT_COMMAND_OR_TRACE_INVALID")
+    activations = [p for p in packets if p.get("name") in {"block_place","use_item_on"}
+                   and p.get("data",{}).get("location")=={"x":-14,"y":70,"z":6}]
+    if len(activations)!=1:
+        raise ValueError("EXPECTED_ONE_REAL_GATE_ACTIVATION_PACKET")
+    # Derived from verified pre/post client states and separate official predicates.
+    return {"start":start,"end":end,
+            "gate_transition":data["gate_before"] is False and data["gate_after"] is True,
+            "actual_open_after":data["gate_after"],
+            "activation_packets":len(activations),"server_witness":True}
 
 
-def run(evidence):
+def run(evidence, raw_dir):
     v=evidence.get("artifact_version_json",{})
     if v.get("id")!="26.3" or int(v.get("protocol_version",-1))!=PROTOCOL:
         raise RuntimeError("EXACT_RELEASE_PROTOCOL_REQUIRED")
@@ -98,13 +137,14 @@ def run(evidence):
         old=properties.read_text()
         if "server-port=25571" not in old or "online-mode=false" not in old:
             raise RuntimeError("UNEXPECTED_BASELINE_SERVER_CONFIG")
-        properties.write_text(old.replace("server-port=25571",f"server-port={PORT}")+
-                              "server-ip=127.0.0.1\n")
+        properties.write_text(old.replace("server-port=25571",f"server-port={PORT}")
+                              .replace("max-players=4","max-players=1")
+                              .replace("server-ip=127.0.0.1\n","")+"server-ip=127.0.0.1\n")
         logpath=root/"server.log"
         server,stream=start(root,jar,logpath)
         env=dict(os.environ)
         files={name:root/(name+".json") for name in
-               ("ready","setup","position","verified","result")}
+               ("ready","setup","position","verified","result","packets")}
         env.update({
             "MC_PORT":str(PORT),
             "BOT_READY_FILE":str(files["ready"]),
@@ -112,6 +152,7 @@ def run(evidence):
             "BOT_POSITION_FILE":str(files["position"]),
             "BOT_WITNESS_FILE":str(files["verified"]),
             "BOT_RESULT_FILE":str(files["result"]),
+            "BOT_TRACE_FILE":str(files["packets"]),
         })
         bot=None
         try:
@@ -131,8 +172,11 @@ def run(evidence):
             )
             wait_source(files["ready"],bot,45)
             send(server,f"gamemode survival {BOT}")
-            send(server,f"tp {BOT} -14.5 70 9.5 180 0")
+            send(server,f"tp {BOT} -13.5 70 9.5 180 0")
             time.sleep(1)
+            outside=wait_marker(logpath,server,"H110_PLAYER_OUTSIDE_CLOSED",
+                f"execute if entity @a[name={BOT},gamemode=survival,x=-14,y=69,z=8,dx=1,dy=2,dz=2] "
+                "if block -14 70 6 minecraft:oak_fence_gate[open=false]")
             files["setup"].write_text("initialized\n")
             wait_source(files["position"],bot,75)
             auth=wait_marker(logpath,server,MARKER,
@@ -147,7 +191,11 @@ def run(evidence):
                 bot_out,_=bot.communicate(timeout=10)
                 raise RuntimeError("WITNESSED_PLAYER_DID_NOT_CLEANLY_EXIT")
             result=json.loads(files["result"].read_text())
-            validated=verify_result(result,bot.returncode)
+            trace=[json.loads(line) for line in files["packets"].read_text().splitlines()]
+            current_log=logpath.read_text(encoding="utf-8",errors="replace")
+            validated=verify_result(result,bot.returncode,trace,
+                exact_marker(current_log,"H110_PLAYER_OUTSIDE_CLOSED"),
+                exact_marker(current_log,MARKER))
             send(server,"save-all flush")
             time.sleep(1)
             send(server,"stop")
@@ -159,6 +207,13 @@ def run(evidence):
             if server.poll() is None:
                 server.kill();server.wait(timeout=10)
             stream.close()
+            # Preserve public synthetic source evidence on first failure too.
+            raw_dir.mkdir(parents=True,exist_ok=True)
+            if logpath.is_file():
+                shutil.copyfile(logpath,raw_dir/"server.log")
+            for key in ("result","packets","position"):
+                if files[key].is_file():
+                    shutil.copyfile(files[key],raw_dir/(key+".json"))
         if code!=0:
             raise RuntimeError("OFFICIAL_SERVER_NONZERO_EXIT")
         if any("/ERROR]:" in line for line in logpath.read_text().splitlines()):
@@ -174,7 +229,7 @@ def run(evidence):
             "actual_player_client_gate_activation":True,
             "official_server_inside_gate_state_witness":True,
             "original_player_positions":validated,
-            "source_predicate_latencies":{"closed":pre,"player_inside":auth},
+            "source_predicate_latencies":{"closed":pre,"outside":outside,"player_inside":auth},
             "animal_entity_traversal_verified":False,
             "stock_vanilla_client_verified":False,
             "human_visual_accepted":False,
@@ -188,7 +243,7 @@ def main():
     parser.add_argument("--out",required=True)
     opts=parser.parse_args()
     try:
-        r=run(json.loads(Path(opts.evidence).read_text()))
+        r=run(json.loads(Path(opts.evidence).read_text()),Path(opts.out).parent/"raw")
     except Exception as exc:
         r={"schema":SCHEMA,"status":"FIRST_REAL_PLAYER_GATE_RED",
            "error_type":type(exc).__name__,"reason":str(exc)[:650],
