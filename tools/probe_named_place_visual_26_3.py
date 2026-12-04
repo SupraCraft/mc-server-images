@@ -250,7 +250,7 @@ def main() -> int:
                         send(server, candidate_command)
                     time.sleep(2)
                     # Compare exact v2 control with H114 full work-bay treatment.
-                    from h114_redroof_workbay_doe import treatment, checks, observe, SERVER_SHA256
+                    from h115_redroof_flush_workbay import treatment, checks, observe, SERVER_SHA256
                     import hashlib
                     if hashlib.sha256(server_jar.read_bytes()).hexdigest()!=SERVER_SHA256:
                         raise RuntimeError("H114 official server identity mismatch")
@@ -258,7 +258,7 @@ def main() -> int:
                     for command in treatment(cell):
                         send(server, command)
                     for group, predicates in checks(cell).items():
-                        observe(server,log_path,"H114_RENDER_"+cell+"_"+group.upper(),predicates)
+                        observe(server,log_path,"H115_RENDER_"+cell+"_"+group.upper(),predicates)
 
                 ready = root / "bot.ready"
                 setup_ready = root / "setup.ready"
@@ -334,7 +334,7 @@ def main() -> int:
                         "if block -14 70 6 minecraft:oak_fence_gate "
                         "if block 14 70 6 minecraft:oak_fence_gate "
                         "if block -14 70 0 minecraft:air "
-                        f"if block -6 {71 if args.candidate == 'v3' else 70} -1 minecraft:barrel "
+                        "if block -6 70 -1 minecraft:barrel "
                         "if block 2 86 0 minecraft:glass_pane "
                         "if block 0 90 0 minecraft:lantern "
                         "if block 22 69 18 minecraft:grass_block "
@@ -408,6 +408,7 @@ def main() -> int:
         )
         if args.candidate in ("v2","v3"):
             receipt["workbay_doe_cell"] = cell
+            receipt["workbay_floor_y"] = 69
             receipt["workbay_native_checks"] = list(checks(cell))
         receipt["historic_visual_evidence_preserved"] = True
         receipt["official_server_verified"] = True
