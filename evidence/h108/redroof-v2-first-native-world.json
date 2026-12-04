@@ -1,0 +1,31 @@
+{
+  "baseline_latency_seconds": 0.5,
+  "human_visual_accepted": false,
+  "new_variant_correction_latencies": {
+    "interior": 0.5,
+    "landscape": 0.5,
+    "pens": 0.5,
+    "roof": 0.5,
+    "threshold": 0.5
+  },
+  "new_world_disposable": true,
+  "official_block_state_checks": [
+    "pens",
+    "interior",
+    "roof",
+    "landscape",
+    "threshold"
+  ],
+  "plan_command_sha256": "b4dd018daf31c2f377d371c22571f786baf093152923c394c3f6d052fd60abb2",
+  "private_lantern_accepted": false,
+  "protocol": 777,
+  "real_client_passage_test": false,
+  "renderer_pixels_reviewed": false,
+  "schema": "supracraft-h108-redroof-v2-geometry/v1",
+  "source_fixture_unmodified": true,
+  "source_historical_fixture_executed": true,
+  "source_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+  "status": "NEW_REDROOF_V2_OFFICIAL_BLOCK_STATE_ORACLES_ACCEPTED_BOUNDED",
+  "stock_client_verified": false,
+  "version": "26.3"
+}
