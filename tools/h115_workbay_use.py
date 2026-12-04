@@ -33,7 +33,10 @@ def verify(result,trace,official):
         raise ValueError("client identity or status")
     if result.get("stock_client") is not False or official is not True or result.get("official_witness_seen") is not True:
         raise ValueError("authority or server witness")
-    for field,want in (("inventory_before",0),("container_before",1),("inventory_after",1),("container_after",0)):
+    if result.get("window_closed") is not True:
+        raise ValueError("window not closed")
+    for field,want in (("inventory_before",0),("container_before",1),("window_player_before",0),
+                       ("window_player_after",1),("inventory_after",1),("container_after",0)):
         if type(result.get(field)) is not int or result[field]!=want:raise ValueError("transfer mismatch "+field)
     for field in ("start","aisle","station"):
         p=result.get(field)
@@ -45,13 +48,17 @@ def verify(result,trace,official):
     outbound=[p for p in trace if p.get("direction")=="client_send"]
     if any(p.get("name") in ("chat","chat_command") for p in outbound):
         raise ValueError("client command")
-    activation=[p for p in outbound if p.get("name") in ("block_place","use_item_on") and p.get("data",{}).get("location")=={"x":-6,"y":70,"z":-1}]
-    clicks=[p for p in outbound if p.get("name") in ("window_click","container_click")]
-    if not activation or not clicks or min(p["at"] for p in clicks)<min(p["at"] for p in activation):
-        raise ValueError("missing ordinary activation and container click")
+    activation=[i for i,p in enumerate(outbound) if p.get("name") in ("block_place","use_item_on") and p.get("data",{}).get("location")=={"x":-6,"y":70,"z":-1}]
+    clicks=[i for i,p in enumerate(outbound) if p.get("name") in ("window_click","container_click")]
+    closes=[i for i,p in enumerate(outbound) if p.get("name")=="close_window"]
+    if not activation or not clicks or not closes or not min(activation)<min(clicks)<=max(clicks)<max(closes):
+        raise ValueError("missing or out-of-order ordinary activation, click and close")
     sounds=[p for p in trace if p.get("direction")=="server_to_client" and "sound" in p.get("name","")]
     return {"start":start,"aisle":aisle,"station":station,
             "actual_activation_packets":len(activation),"actual_window_clicks":len(clicks),
+            "actual_close_packets":len(closes),"window_player_after":result["window_player_after"],
+            "inventory_while_window_open":result.get("inventory_while_window_open"),
+            "inventory_after_close":result["inventory_after"],
             "sound_packet_count":len(sounds),"sound_packet_names":sorted({p["name"] for p in sounds}),
             "audio_waveform_captured":False,"human_accepted":False}
 
@@ -98,6 +105,7 @@ def run(cell,evidence,out):
                 send(server,f"execute store result score #wheat h115_use run clear {BOT} minecraft:wheat 0")
                 observe(server,log,"H115_USE_OFFICIAL_TRANSFER",[f"if entity @a[name={BOT},gamemode=survival,x=-5,y=69,z=-2,dx=2,dy=3,dz=3]",
                     "unless items block -6 70 -1 container.* minecraft:wheat","if score #wheat h115_use matches 1"])
+                receipt["server_transfer_observed"]=True
                 (root/"verified").write_text("verified\n")
                 if bot.wait(timeout=15)!=0:raise RuntimeError("client nonzero exit")
                 result=json.loads((out/"client.json").read_text())
