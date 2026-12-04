@@ -7,6 +7,7 @@ prove playability or make an aesthetic PASS; flags need review by a human.
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import statistics
 import sys
@@ -28,6 +29,38 @@ FRAMES=(
  ("06_terrain_probe.jpg","2c8e529168f9d52e573b928479a6c5a6fb6c038c","0b478ad16b9c6511a83da9f7f1e4a1c030485f83","terrain_context"),
 )
 EXPECTED_DIM=(640,360)
+BASE_VISUAL_RECEIPT_BLOB="f1c9815e8f23c417f846142ce98503a629fa1327"
+CAND_VISUAL_RECEIPT_BLOB="b8d6cdf085c18ed181454c78cb54ab8cd63c03e0"
+VISUAL_RECEIPT_REL=REL/"visual-receipt.json"
+
+
+def camera_views(root,expected_blob):
+    source=Path(root)/VISUAL_RECEIPT_REL
+    if source.is_symlink() or not source.is_file() or source.stat().st_size>100_000:
+        raise ValueError("CAMERA_RECEIPT_MISSING_OR_UNSAFE")
+    data=source.read_bytes()
+    if blob_sha1(data)!=expected_blob:
+        raise ValueError("CAMERA_RECEIPT_PROVENANCE_MISMATCH")
+    receipt=json.loads(data)
+    if receipt.get("schema")!="supracraft.named-place-visual-smoke/v0.5":
+        raise ValueError("CAMERA_RECEIPT_SCHEMA_MISMATCH")
+    views=receipt.get("views")
+    if not isinstance(views,list) or len(views)<7:
+        raise ValueError("CAMERA_VIEW_SET_MISSING")
+    found={}
+    for v in views:
+        if not isinstance(v,dict) or not isinstance(v.get("name"),str):
+            raise ValueError("CAMERA_VIEW_ID_INVALID")
+        pos=v.get("camera_position")
+        if not isinstance(pos,list) or len(pos)!=3 or any(
+            type(n) not in (int,float) or not math.isfinite(n) for n in pos
+        ):
+            raise ValueError("CAMERA_POSITION_NOT_FINITE")
+        if v["name"] in found:
+            raise ValueError("DUPLICATE_CAMERA_VIEW")
+        found[v["name"]]=pos
+    return found
+
 
 
 def blob_sha1(data):
@@ -92,6 +125,8 @@ def difference(a,b):
 def audit(baseline,candidate):
     if not Path(baseline).is_dir() or not Path(candidate).is_dir():
         raise ValueError("SOURCE_TREES_REQUIRED")
+    base_camera=camera_views(baseline,BASE_VISUAL_RECEIPT_BLOB)
+    new_camera=camera_views(candidate,CAND_VISUAL_RECEIPT_BLOB)
     cases=[]
     hashes=[]
     for name,old,new,role in FRAMES:
@@ -100,6 +135,11 @@ def audit(baseline,candidate):
         b=metrics(before)
         a=metrics(after)
         delta=difference(before,after)
+        view_id=name.rsplit(".",1)[0]
+        if view_id not in base_camera or view_id not in new_camera:
+            raise ValueError("CANDIDATE_CAMERA_VIEW_NOT_IN_RECEIPT")
+        camera_distance=math.dist(base_camera[view_id],new_camera[view_id])
+        camera_matched=camera_distance<=0.00001
         caveats=[]
         if a["near_black_fraction"]>0.35:
             caveats.append("SEVERE_DARK_PIXEL_COVERAGE_REVIEW")
@@ -113,9 +153,14 @@ def audit(baseline,candidate):
             "frame":name,"role":role,
             "old_git_blob":old,"candidate_git_blob":new,
             "same_media_bytes":old==new,"pixel_delta_fraction":delta,
+            "camera_matched":camera_matched,
+            "camera_displacement_blocks":round(camera_distance,5),
+            "camera_change_confounds_pixel_improvement":(not camera_matched),
             "baseline":b,"candidate":a,
             "caveats":caveats,
-            "status":"VISUAL_REVIEW_REQUIRED" if (old!=new or caveats) else "UNCHANGED_PRIOR_REVIEW_CARRIES",
+            "status":("CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON" if not camera_matched else
+                      "VISUAL_REVIEW_REQUIRED" if (old!=new or caveats) else
+                      "UNCHANGED_PRIOR_REVIEW_CARRIES"),
         })
         hashes.append((name,dhash(after)))
     dupes=[]
@@ -134,6 +179,9 @@ def audit(baseline,candidate):
         "unchanged_blob_count":sum(c["same_media_bytes"] for c in cases),
         "changed_blob_count":sum(not c["same_media_bytes"] for c in cases),
         "similar_view_pairs":dupes,
+        "baseline_camera_receipt_blob":BASE_VISUAL_RECEIPT_BLOB,
+        "candidate_camera_receipt_blob":CAND_VISUAL_RECEIPT_BLOB,
+        "unmatched_camera_count":sum(not c["camera_matched"] for c in cases),
         "source_files_authenticated_by_git_blob":True,
         "raw_images_decoded":True,
         "design_changes_verified_as_improvement":False,
