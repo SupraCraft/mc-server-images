@@ -9,6 +9,7 @@ on:
       - 'tools/probe_named_place_visual_26_3.py'
       - 'tests/test_h108_redroof_v2_candidate.py'
       - 'tests/test_h108_fixed_camera_review.py'
+      - 'tests/test_h108_paired_render_falsification.py'
       - '.github/workflows/h108-v1-v2-real-renderer.yml'
   workflow_dispatch:
 permissions:
@@ -30,6 +31,8 @@ jobs:
       - run: python3 -m py_compile tools/probe_named_place_visual_26_3.py tools/h108_redroof_v2_candidate.py tools/h108_paired_camera_gate.py tools/h108_real_renderer_paired_qa.py
       - run: python3 -B -m unittest discover -s tests -p 'test_h108_redroof_v2_candidate.py' -v
       - run: python3 -B -m unittest discover -s tests -p 'test_h108_fixed_camera_review.py' -v
+      - run: python3 -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - run: python3 -B -m unittest discover -s tests -p 'test_h108_paired_render_falsification.py' -v
 
   first-real-same-camera-v1-v2-capture:
     # First actual public GHA run 47267272056 is immutable and still owns the
