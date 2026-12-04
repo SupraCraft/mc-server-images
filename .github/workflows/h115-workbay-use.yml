@@ -1,0 +1,63 @@
+name: H115 native work-bay ordinary player use and sound packet capture
+on:
+  pull_request:
+    paths:
+      - 'tools/h115_workbay_client.js'
+      - 'tools/h115_workbay_use.py'
+      - 'tests/test_h115_workbay_use.py'
+      - '.github/workflows/h115-workbay-use.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h115-use-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p test_h115_workbay_use.py -v
+      - run: node --check tools/h115_workbay_client.js
+  native:
+    if: github.event.repository.private == false
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Pinned client stack
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/h115-use-stack"
+          bash tools/install_experimental_prismarine_26_3.sh "$root"
+          echo "NODE_PATH=$root/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Actual work-bay barrel use on separate v2 and v3 worlds
+        run: |
+          set -uo pipefail
+          failure=0
+          for cell in 000 111; do
+            python3 -B tools/h115_workbay_use.py --cell "$cell" --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/h115-use/$cell" || failure=1
+          done
+          exit "$failure"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h115-workbay-use-first-native
+          path: ${{ runner.temp }}/h115-use/
+          retention-days: 7
+          if-no-files-found: warn
