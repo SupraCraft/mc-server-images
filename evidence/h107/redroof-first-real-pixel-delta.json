@@ -1,0 +1,199 @@
+{
+  "candidate_source_commit": "8469532176e7e83cef30ca80919c51d53651b9f5",
+  "cases": [
+    {
+      "baseline": {
+        "dhash_hex": "e0f033170e0e0e0c",
+        "luma_mean": 152.16,
+        "luma_stddev": 51.6,
+        "mean_neighbor_edge_delta": 5.333,
+        "near_black_fraction": 0.00007,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "e0f033170e0e0e0c",
+        "luma_mean": 152.16,
+        "luma_stddev": 51.6,
+        "mean_neighbor_edge_delta": 5.333,
+        "near_black_fraction": 0.00007,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "98c5c7eaf44c760d44dd13cda1f5ba178ba8685c",
+      "caveats": [],
+      "frame": "01_approach.jpg",
+      "old_git_blob": "98c5c7eaf44c760d44dd13cda1f5ba178ba8685c",
+      "pixel_delta_fraction": 0,
+      "role": "approach",
+      "same_media_bytes": true,
+      "status": "UNCHANGED_PRIOR_REVIEW_CARRIES"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "e0f00c14950d0f01",
+        "luma_mean": 102.971,
+        "luma_stddev": 32.882,
+        "mean_neighbor_edge_delta": 5.741,
+        "near_black_fraction": 0.0006,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "e0f04d15150d0d01",
+        "luma_mean": 103.056,
+        "luma_stddev": 34.628,
+        "mean_neighbor_edge_delta": 5.899,
+        "near_black_fraction": 0.00049,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "5e023c5b6a59ec1350b2b63ac2090a3be7e541ec",
+      "caveats": [],
+      "frame": "02_after_walk.jpg",
+      "old_git_blob": "06175dc1438a062ebaa2e4316125bb5449da44bc",
+      "pixel_delta_fraction": 0.70711,
+      "role": "threshold_after_walk",
+      "same_media_bytes": false,
+      "status": "VISUAL_REVIEW_REQUIRED"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "8fcc660f0e0e0c0c",
+        "luma_mean": 151.939,
+        "luma_stddev": 53.697,
+        "mean_neighbor_edge_delta": 5.274,
+        "near_black_fraction": 0.00003,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "8fcc660f0e0e0c0c",
+        "luma_mean": 151.939,
+        "luma_stddev": 53.697,
+        "mean_neighbor_edge_delta": 5.274,
+        "near_black_fraction": 0.00003,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "dbeeaac353254650c079de24acdf2d830943ade8",
+      "caveats": [],
+      "frame": "03_three_quarter.jpg",
+      "old_git_blob": "dbeeaac353254650c079de24acdf2d830943ade8",
+      "pixel_delta_fraction": 0,
+      "role": "three_quarter",
+      "same_media_bytes": true,
+      "status": "UNCHANGED_PRIOR_REVIEW_CARRIES"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "4c0080737373c100",
+        "luma_mean": 73.714,
+        "luma_stddev": 35.441,
+        "mean_neighbor_edge_delta": 4.688,
+        "near_black_fraction": 0,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "4c0080737373c100",
+        "luma_mean": 73.714,
+        "luma_stddev": 35.441,
+        "mean_neighbor_edge_delta": 4.688,
+        "near_black_fraction": 0,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "dd117b118f8622ce0762d1c4285959ffb2cbd60d",
+      "caveats": [],
+      "frame": "04_interior.jpg",
+      "old_git_blob": "dd117b118f8622ce0762d1c4285959ffb2cbd60d",
+      "pixel_delta_fraction": 0,
+      "role": "interior",
+      "same_media_bytes": true,
+      "status": "UNCHANGED_PRIOR_REVIEW_CARRIES"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "1114191313133310",
+        "luma_mean": 82.571,
+        "luma_stddev": 40.432,
+        "mean_neighbor_edge_delta": 5.594,
+        "near_black_fraction": 0.00011,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "1114191313133310",
+        "luma_mean": 82.571,
+        "luma_stddev": 40.432,
+        "mean_neighbor_edge_delta": 5.594,
+        "near_black_fraction": 0.00011,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6",
+      "caveats": [],
+      "frame": "04b_hay_storage.jpg",
+      "old_git_blob": "bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6",
+      "pixel_delta_fraction": 0,
+      "role": "recognition_cue",
+      "same_media_bytes": true,
+      "status": "UNCHANGED_PRIOR_REVIEW_CARRIES"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "3031950f0f0c0000",
+        "luma_mean": 156.517,
+        "luma_stddev": 51.468,
+        "mean_neighbor_edge_delta": 3.251,
+        "near_black_fraction": 0.00002,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "30b1950f0f0c0000",
+        "luma_mean": 156.511,
+        "luma_stddev": 51.47,
+        "mean_neighbor_edge_delta": 3.251,
+        "near_black_fraction": 0.00002,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "8e048d4dd2265b9324c77876db04754c4407bae9",
+      "caveats": [],
+      "frame": "05_landmark_distance.jpg",
+      "old_git_blob": "48dee9ac8a91422ca2f4ccef1e891990c903369e",
+      "pixel_delta_fraction": 0.00059,
+      "role": "landmark_distance",
+      "same_media_bytes": false,
+      "status": "VISUAL_REVIEW_REQUIRED"
+    },
+    {
+      "baseline": {
+        "dhash_hex": "0e0e969272720000",
+        "luma_mean": 104.829,
+        "luma_stddev": 19.281,
+        "mean_neighbor_edge_delta": 2.052,
+        "near_black_fraction": 0,
+        "near_white_fraction": 0
+      },
+      "candidate": {
+        "dhash_hex": "0e0e969272720000",
+        "luma_mean": 104.826,
+        "luma_stddev": 19.275,
+        "mean_neighbor_edge_delta": 2.053,
+        "near_black_fraction": 0,
+        "near_white_fraction": 0
+      },
+      "candidate_git_blob": "0b478ad16b9c6511a83da9f7f1e4a1c030485f83",
+      "caveats": [],
+      "frame": "06_terrain_probe.jpg",
+      "old_git_blob": "2c8e529168f9d52e573b928479a6c5a6fb6c038c",
+      "pixel_delta_fraction": 0.00033,
+      "role": "terrain_context",
+      "same_media_bytes": false,
+      "status": "VISUAL_REVIEW_REQUIRED"
+    }
+  ],
+  "changed_blob_count": 3,
+  "design_changes_verified_as_improvement": false,
+  "lantern_story_visual_accepted": false,
+  "qualified_visual_critic": false,
+  "raw_images_decoded": true,
+  "schema": "supracraft.h107-retained-image-delta/v1",
+  "similar_view_pairs": [],
+  "source_baseline_commit": "33cec1ac88ab573c260a30d3cdfe50658e436448",
+  "source_files_authenticated_by_git_blob": true,
+  "status": "SOURCE_PINNED_PIXEL_QA_REVIEW_REQUIRED",
+  "stock_client_verified": false,
+  "unchanged_blob_count": 4
+}
