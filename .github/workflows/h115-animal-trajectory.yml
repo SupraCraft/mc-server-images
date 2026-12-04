@@ -1,0 +1,74 @@
+name: H115 animal path geometry and lure trajectory DOE
+on:
+  pull_request:
+    paths:
+      - 'tools/h115_animal_trajectory.py'
+      - 'tests/test_h115_animal_trajectory.py'
+      - '.github/workflows/h115-animal-trajectory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h115-animal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -p test_h115_animal_trajectory.py -v
+      - run: node --check tools/h114_lure_client.js
+  native:
+    needs: source
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        bait: ['0','1']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Existing pinned client stack once for five independent worlds
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/h115-animal-stack"
+          bash tools/install_experimental_prismarine_26_3.sh "$root"
+          echo "NODE_PATH=$root/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Native animal trajectory, fixed balanced barrier order per bait block
+        env:
+          BAIT: ${{ matrix.bait }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          failure=0
+          if [ "$BAIT" = 0 ]; then order='gap3 closed clear_front open_gate gap1'; else order='gap1 open_gate clear_front closed gap3'; fi
+          for barrier in $order; do
+            cell="$barrier-$BAIT"
+            python3 -B tools/h115_animal_trajectory.py --cell "$cell" \
+              --evidence probes/26.3-release-identity.json \
+              --out "$RUNNER_TEMP/h115-animal/$cell" || failure=1
+          done
+          exit "$failure"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h115-animal-native-bait-${{ matrix.bait }}
+          path: ${{ runner.temp }}/h115-animal/
+          retention-days: 7
+          if-no-files-found: warn
