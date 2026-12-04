@@ -1,0 +1,78 @@
+name: H107 actual 26.3 retained Redroof pixel QA / source delta (public)
+on:
+  pull_request:
+    paths:
+      - 'tools/h107_retained_redroof_pixel_delta.py'
+      - 'tests/test_h107_retained_pixel_qa.py'
+      - '.github/workflows/h107-retained-pixel-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h107-redroof-pixel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  source-and-image-falsifiers:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Pin Pillow parsing dependency
+        run: python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - name: Run source, codec and altered-image falsification tests
+        run: python -B -m unittest discover -s tests -p 'test_h107_retained_pixel_qa.py' -v
+
+  actual-archived-camera-pixels:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Read candidate actual public Redroof stills at PR HEAD
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read immutable H106 actual baseline camera stills
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: SupraCraft/mc-server-images
+          ref: 33cec1ac88ab573c260a30d3cdfe50658e436448
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Pin real JPEG decoder
+        run: python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - name: Verify actual source blobs, decode pixels, compare revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h107-redroof"
+          python -B tools/h107_retained_redroof_pixel_delta.py \
+            --baseline baseline --candidate . \
+            --out "$RUNNER_TEMP/h107-redroof/pixel-qa.json"
+          python - "$RUNNER_TEMP/h107-redroof/pixel-qa.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert len(r["cases"])==7
+          assert r["changed_blob_count"]==3 and r["unchanged_blob_count"]==4
+          assert all(x["status"] in ("UNCHANGED_PRIOR_REVIEW_CARRIES","VISUAL_REVIEW_REQUIRED") for x in r["cases"])
+          assert r["source_files_authenticated_by_git_blob"] and r["raw_images_decoded"]
+          assert not r["design_changes_verified_as_improvement"]
+          assert not r["stock_client_verified"] and not r["lantern_story_visual_accepted"]
+          print("REAL REDROOF IMAGE SOURCE/PIXEL QA COMPLETED; DESIGN IMPROVEMENT REVIEW REQUIRED")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h107-real-redroof-before-after-pixel-qa
+          path: ${{ runner.temp }}/h107-redroof/pixel-qa.json
+          retention-days: 3
+          if-no-files-found: warn
