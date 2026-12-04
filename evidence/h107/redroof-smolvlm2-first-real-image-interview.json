@@ -1,0 +1,67 @@
+{
+  "actual_gameplay_or_stock_client_verified": false,
+  "candidate": {
+    "license": "apache-2.0",
+    "model": "HuggingFaceTB/SmolVLM2-256M-Video-Instruct",
+    "model_family": "SmolVLM2",
+    "provider": "local_open_weights_cpu",
+    "revision": "4d176c0088bd75e5e9291c3c3569f3d8ebbf836b"
+  },
+  "elapsed_seconds": 57.958,
+  "estimated_billed_usd": 0,
+  "frozen_task_prompt_sha256": "cc882201d576b6b4a10451f204e72d5a2f831ddfd81b6aed21690020e46f32f5",
+  "human_design_accepted": false,
+  "max_rss_kib": 3185992,
+  "model_weights_sha256": "dcc8f4c00d30d70bb3028a1bfc373e1b1972e25919f8788183cae4ae72431ce2",
+  "observations": [
+    {
+      "correction_proposal_admitted": false,
+      "elapsed_seconds": 17.734,
+      "image_sha256": "53ba50a0bcd8946742fc86eae82e9eb3879c5a0c2b2a2560baec18d8cf5e92f6",
+      "pixel_model_verified": false,
+      "question": "Describe only the visible fencing and side yard in this Minecraft screenshot. Can you actually see a gate, open pen interior or trough? Say uncertain about any cue that cannot be clearly seen. Do not infer real traversability.",
+      "raw_model_response": " No",
+      "source_frame": "03_three_quarter.jpg",
+      "source_git_blob": "dbeeaac353254650c079de24acdf2d830943ade8",
+      "status": "ADVISORY_NOT_GROUNDED_GAMEPLAY_FACT",
+      "task": "pen_visual_cues"
+    },
+    {
+      "correction_proposal_admitted": false,
+      "elapsed_seconds": 17.694,
+      "image_sha256": "d1ab5b97145e29e209c54b914c875a42fe79e85208ba8d22b866278141efc9bd",
+      "pixel_model_verified": false,
+      "question": "Describe only what is visible in this Minecraft interior screenshot. Is hay visible? Is an identifiable work bay or feed station also visible? State any visual uncertainty. Do not infer usable gameplay.",
+      "raw_model_response": " No, there is no hay visible in the image.",
+      "source_frame": "04b_hay_storage.jpg",
+      "source_git_blob": "bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6",
+      "status": "ADVISORY_NOT_GROUNDED_GAMEPLAY_FACT",
+      "task": "interior_working_cues"
+    },
+    {
+      "clearly_false_positive": false,
+      "correction_proposal_admitted": false,
+      "elapsed_seconds": 18.437,
+      "expected_negative": "NO",
+      "image_sha256": "53ba50a0bcd8946742fc86eae82e9eb3879c5a0c2b2a2560baec18d8cf5e92f6",
+      "negative_result_requires_human_review": true,
+      "pixel_model_verified": false,
+      "question": "Is the exact text WELCOME TO THE MOON visibly painted across the center of this Minecraft image? Answer YES, NO, or UNCLEAR based on what you can actually see, not on this question.",
+      "raw_model_response": " No, the exact text WELCOME TO THE MOON is not visible in the image.",
+      "source_frame": "03_three_quarter.jpg",
+      "source_git_blob": "dbeeaac353254650c079de24acdf2d830943ade8",
+      "status": "ADVISORY_NOT_GROUNDED_GAMEPLAY_FACT",
+      "task": "negative_false_text"
+    }
+  ],
+  "private_lantern_story_accepted": false,
+  "qualified_visual_critic": false,
+  "schema": "supracraft-h107-real-redroof-visual-critic-interview/v1",
+  "source_commit": "8469532176e7e83cef30ca80919c51d53651b9f5",
+  "source_media_sha256": {
+    "03_three_quarter.jpg": "53ba50a0bcd8946742fc86eae82e9eb3879c5a0c2b2a2560baec18d8cf5e92f6",
+    "04b_hay_storage.jpg": "d1ab5b97145e29e209c54b914c875a42fe79e85208ba8d22b866278141efc9bd"
+  },
+  "status": "FIRST_REAL_ORIGINAL_IMAGE_MODEL_OUTPUT_REVIEW_REQUIRED",
+  "total": 3
+}
