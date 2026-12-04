@@ -4,6 +4,7 @@ on:
     paths:
       - 'tools/h108_redroof_v2_candidate.py'
       - 'tests/test_h108_redroof_v2_candidate.py'
+      - 'evidence/h108/redroof-v2-first-native-world.json'
       - '.github/workflows/h108-redroof-v2-world.yml'
   workflow_dispatch:
 permissions:
@@ -25,7 +26,9 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p 'test_h108_redroof_v2_candidate.py' -v
 
   official-native-world-v2:
-    if: github.event.repository.private == false
+    # First actual official success captured at public GHA 47266760117.
+    # Do not rerun heavy Java world for small repo hygiene/evidence commits.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
