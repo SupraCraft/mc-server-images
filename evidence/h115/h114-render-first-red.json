@@ -1,0 +1,25 @@
+{
+  "schema": "h115-h114-render-first-red-readback/v1",
+  "run_id": 47312387200,
+  "job_id": 144970944925,
+  "source_head": "c4e6430a4f9d0c41f899c21b02672a75e1302f7c",
+  "original_log_excerpt": [
+    "2026-12-04T10:13:42.1384913Z Traceback (most recent call last):",
+    "2026-12-04T10:13:42.1386480Z   File \"/home/runner/work/mc-server-images/mc-server-images/tools/probe_named_place_visual_26_3.py\", line 450, in <module>",
+    "2026-12-04T10:13:42.1388019Z     raise SystemExit(main())",
+    "2026-12-04T10:13:42.1388528Z                      ^^^^^^",
+    "2026-12-04T10:13:42.1389769Z   File \"/home/runner/work/mc-server-images/mc-server-images/tools/probe_named_place_visual_26_3.py\", line 261, in main",
+    "2026-12-04T10:13:42.1390793Z     observe(server,log_path,\"H114_RENDER_\"+cell+\"_\"+group.upper(),predicates)",
+    "2026-12-04T10:13:42.1391793Z   File \"/home/runner/work/mc-server-images/mc-server-images/tools/h114_redroof_workbay_doe.py\", line 108, in observe",
+    "2026-12-04T10:13:42.1392569Z     raise RuntimeError(\"missing official witness: \" + marker)",
+    "2026-12-04T10:13:42.1393173Z RuntimeError: missing official witness: H114_RENDER_000_WAYFINDING",
+    "2026-12-04T10:13:42.1572664Z ##[error]Process completed with exit code 1."
+  ],
+  "artifact": {
+    "id": 15830840434,
+    "reported_digest": "sha256:605388c9323f5cf06b2d5b1e2089d19ea3597f2ea39e727659d66032ad4a383d",
+    "size_in_bytes": 2965,
+    "raw_zip_independently_downloaded": false
+  },
+  "scope": "failed before pixel capture; source generator comparison separately established floor mismatch"
+}
