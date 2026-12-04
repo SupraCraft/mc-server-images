@@ -13,6 +13,7 @@ from PIL import Image,ImageChops,ImageDraw
 from h108_paired_camera_gate import paired
 from h108_real_renderer_paired_qa import read_image,sha256
 from h115_compare_flush_workbay import FRAMES
+from h118_hay_husbandry_doe import treatment_v4
 
 SCHEMA="supracraft-h118-original-matched-v3-v4-real-pixel/v1"
 
@@ -30,7 +31,14 @@ def compare(v3,v4,out):
         raise ValueError("H118_RENDERER_IDENTITIES_UNEQUAL")
     required={"h118_"+x for x in ("hay","functional_husbandry",
                 "same_aisle","same_workbay","same_threshold_and_gate")}
-    for receipt in (a,b):
+    for receipt,level in ((a,"00"),(b,"11")):
+        expected_treatment_sha=hashlib.sha256(json.dumps(
+            treatment_v4(level),separators=(",",":")
+        ).encode()).hexdigest()
+        if receipt.get("h118_overlay_command_sha256")!=expected_treatment_sha:
+            raise ValueError("H118_ACTUAL_GAME_TREATMENT_DIGEST_MISMATCH")
+        if receipt.get("h118_original_viewer_code_reused") is not True:
+            raise ValueError("H118_RENDERER_SOURCE_PROVENANCE_MISSING")
         if receipt.get("official_server_verified") is not True or receipt.get("status_protocol")!=777:
             raise ValueError("H118_NO_ACTUAL_OFFICIAL_RUNTIME")
         v3_retained={"workstations","wayfinding","lighting","aisle_y69",
