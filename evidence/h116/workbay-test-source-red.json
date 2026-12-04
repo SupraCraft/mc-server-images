@@ -1,0 +1,24 @@
+{
+  "scope": "original CI source import failure, not native runtime",
+  "run_id": 47318129969,
+  "job_id": 144990328906,
+  "source_head": "c0433e345485f39625ff601b26d24b7d1cac65f1",
+  "malformed_blob": "c0128c77a530473bb4a19d3ed0568eff2628bf57",
+  "original_log_excerpt": [
+    "2026-12-04T10:40:36.6789473Z   File \"/usr/lib/python3.12/unittest/loader.py\", line 394, in _find_test_path",
+    "2026-12-04T10:40:36.6791306Z     module = self._get_module_from_name(name)",
+    "2026-12-04T10:40:36.6792545Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "2026-12-04T10:40:36.6794216Z   File \"/usr/lib/python3.12/unittest/loader.py\", line 337, in _get_module_from_name",
+    "2026-12-04T10:40:36.6795879Z     __import__(name)",
+    "2026-12-04T10:40:36.6797633Z   File \"/home/runner/work/mc-server-images/mc-server-images/tests/test_h115_workbay_use.py\", line 17",
+    "2026-12-04T10:40:36.6799774Z     self.assertRegex(m.BOT,r'^[A-Za-z0-9_]{3,16}",
+    "2026-12-04T10:40:36.6801014Z                            ^",
+    "2026-12-04T10:40:36.6802354Z SyntaxError: unterminated string literal (detected at line 17)",
+    "2026-12-04T10:40:36.6803390Z ",
+    "2026-12-04T10:40:36.6803398Z ",
+    "2026-12-04T10:40:36.6804036Z ----------------------------------------------------------------------",
+    "2026-12-04T10:40:36.6805417Z Ran 1 test in 0.000s",
+    "2026-12-04T10:40:36.6805989Z ",
+    "2026-12-04T10:40:36.6806384Z FAILED (errors=1)"
+  ]
+}
