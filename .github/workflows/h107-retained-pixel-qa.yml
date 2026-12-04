@@ -6,6 +6,7 @@ on:
       - 'tests/test_h107_retained_pixel_qa.py'
       - 'evidence/h107/redroof-first-real-pixel-delta.json'
       - 'evidence/h107/redroof-camera-confound-source-verified.json'
+      - 'evidence/h108/redroof-native-correction-pixel-receipt.json'
       - '.github/workflows/h107-retained-pixel-qa.yml'
   workflow_dispatch:
 permissions:
@@ -36,9 +37,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     steps:
-      - name: Read candidate actual public Redroof stills at PR HEAD
+      - name: Read comparator source at PR HEAD
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
+      - name: Read immutable historical candidate (not moving PR base)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: SupraCraft/mc-server-images
+          ref: 8469532176e7e83cef30ca80919c51d53651b9f5
+          path: historical-candidate
           persist-credentials: false
       - name: Read immutable H106 actual baseline camera stills
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -58,7 +66,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/h107-redroof"
           python -B tools/h107_retained_redroof_pixel_delta.py \
-            --baseline baseline --candidate . \
+            --baseline baseline --candidate historical-candidate \
             --out "$RUNNER_TEMP/h107-redroof/pixel-qa.json"
           python - "$RUNNER_TEMP/h107-redroof/pixel-qa.json" <<'PY'
           import json,sys

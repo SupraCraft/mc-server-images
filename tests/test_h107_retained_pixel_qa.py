@@ -168,6 +168,25 @@ class FrozenRealPixelEvidenceTests(unittest.TestCase):
         self.assertFalse(r["lantern_story_visual_accepted"])
 
 
+class FrozenCorrectiveNativeEvidenceTests(unittest.TestCase):
+    def test_corrected_native_source_log_snapshot_is_immutable(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h108/redroof-native-correction-pixel-receipt.json").read_bytes()
+        self.assertEqual(m.blob_sha1(raw),"db1cfd9df4957b535a109bc3f8273c89ab197627")
+        r=json.loads(raw)
+        self.assertEqual(r["comparison"],"H106_CORRECTION")
+        self.assertEqual(r["candidate_source_commit"],m.CORRECTION_COMMIT)
+        self.assertEqual(r["changed_blob_count"],7)
+        self.assertEqual(r["unmatched_camera_count"],2)
+        self.assertEqual(r["full_camera_pose_verified_count"],0)
+        self.assertFalse(r["design_changes_verified_as_improvement"])
+
+    def test_historical_workflow_pins_candidate_separate_from_comparator(self):
+        workflow=(Path(__file__).resolve().parents[1]/".github/workflows/h107-retained-pixel-qa.yml").read_text()
+        self.assertIn("ref: "+m.CANDIDATE_BASE+"\n          path: historical-candidate",workflow)
+        self.assertIn("--baseline baseline --candidate historical-candidate",workflow)
+        self.assertNotIn("--baseline baseline --candidate . ",workflow)
+
+
 class FrozenRealCameraConfoundTests(unittest.TestCase):
     def test_exact_camera_receipt_proves_viewpoint_confound_not_improvement(self):
         raw=(Path(__file__).resolve().parents[1]/"evidence/h107/redroof-camera-confound-source-verified.json").read_bytes()
