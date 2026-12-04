@@ -1,0 +1,63 @@
+name: H108 Redroof v2 corrected source geometry official Java 26.3
+on:
+  pull_request:
+    paths:
+      - 'tools/h108_redroof_v2_candidate.py'
+      - 'tests/test_h108_redroof_v2_candidate.py'
+      - '.github/workflows/h108-redroof-v2-world.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h108-redroof-geometry-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deterministic-corrective-source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: V2 new product geometry/authority controls
+        run: python3 -B -m unittest discover -s tests -p 'test_h108_redroof_v2_candidate.py' -v
+
+  official-native-world-v2:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Launch pinned official Java26.3 world and exercise new Redroof geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h108-redroof-v2"
+          python3 -B tools/h108_redroof_v2_candidate.py \
+            --evidence probes/26.3-release-identity.json \
+            --out "$RUNNER_TEMP/h108-redroof-v2/real-official-world.json"
+          python3 - "$RUNNER_TEMP/h108-redroof-v2/real-official-world.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["status"]=="NEW_REDROOF_V2_OFFICIAL_BLOCK_STATE_ORACLES_ACCEPTED_BOUNDED"
+          assert len(r["new_variant_correction_latencies"])==5
+          assert r["source_fixture_unmodified"]
+          assert not r["renderer_pixels_reviewed"]
+          assert not r["real_client_passage_test"]
+          assert not r["human_visual_accepted"]
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h108-original-new-redroof-v2-official-world
+          path: ${{ runner.temp }}/h108-redroof-v2/real-official-world.json
+          retention-days: 3
+          if-no-files-found: warn
