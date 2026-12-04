@@ -10,6 +10,7 @@ on:
       - 'tests/test_h108_redroof_v2_candidate.py'
       - 'tests/test_h108_fixed_camera_review.py'
       - 'tests/test_h108_paired_render_falsification.py'
+      - 'evidence/h108/redroof-v1-v2-first-real-camera-qa.json'
       - '.github/workflows/h108-v1-v2-real-renderer.yml'
   workflow_dispatch:
 permissions:
