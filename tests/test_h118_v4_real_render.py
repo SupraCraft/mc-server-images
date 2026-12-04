@@ -139,5 +139,37 @@ class FixedVisualOverlayContracts(unittest.TestCase):
         self.assertIn('"private_lantern_accepted":False',txt)
 
 
+class FrozenFirstActualV3V4Images(unittest.TestCase):
+    def test_exact_original_real_renderer_receipt_blob_and_corrected_qualifiers(self):
+        raw=(ROOT/"evidence/h118/v3-v4-first-real-pixels.json").read_bytes()
+        header=b"blob "+str(len(raw)).encode()+b"\x00"
+        self.assertEqual(hashlib.sha1(header+raw).hexdigest(),
+                         "a7b886cab0e2d94850e44d723ff7e429481e33fe")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"ACTUAL_MINECRAFT_V3_V4_PIXELS_READY_FOR_INDEPENDENT_DESIGN_REVIEW")
+        self.assertEqual(r["frame_count"],4)
+        self.assertTrue(r["actual_grounds_and_native_state_witnesses"])
+        self.assertEqual(r["source_jar_sha256"],m.h118.SERVER_SHA256)
+        self.assertEqual(r["contact_sheet_sha256"],
+                         "63028b1f2478a4a65d983446b0c6167f5cf58e293f184a0e5914c1d0a51bf1d0")
+        expected={
+           "02b_fixed_threshold":0.00213,
+           "08_workbay_east":0.11075,
+           "09_workbay_west":0.09197,
+           "10_workbay_aisle":0.14968,
+        }
+        self.assertEqual({x["view"] for x in r["frames"]},set(expected))
+        for frame in r["frames"]:
+            self.assertTrue(frame["pose_matched"])
+            self.assertAlmostEqual(frame["pixel_delta_fraction"],
+                                   expected[frame["view"]],places=5)
+            self.assertFalse(frame["aesthetic_improvement_proven"])
+        self.assertFalse(r["pixel_delta_proves_aesthetic_quality"])
+        self.assertFalse(r["actual_player_workbay_use_tested_in_this_render"])
+        self.assertFalse(r["stock_client_verified"])
+        self.assertFalse(r["human_visual_accepted"])
+        self.assertFalse(r["private_lantern_accepted"])
+
+
 if __name__=="__main__":
     unittest.main()
