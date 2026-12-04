@@ -3,10 +3,12 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
 SRC=Path(__file__).resolve().parents[1]/"tools/h108_redroof_v2_candidate.py"
+sys.path.insert(0,str(SRC.parent))
 spec=importlib.util.spec_from_file_location("h108v2",SRC)
 m=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
