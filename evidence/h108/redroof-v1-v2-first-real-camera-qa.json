@@ -1,0 +1,107 @@
+{
+  "contact_sheet_name": "redroof-v1-v2-matched-camera-review.jpg",
+  "contact_sheet_sha256": "fa456c8cd2ff2266bc0d8c92c97832d8eaac21eed2091210a1f2609997413faa",
+  "corrections_proven_visually": false,
+  "frames": [
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "01_approach",
+      "pixel_fraction_rgb_delta_gt12": 0.06109,
+      "source_baseline_sha256": "ffe17fc56fa0d327521652009aaf656070f93f2b0b664f5b136f03b5065de50d",
+      "source_v2_sha256": "596951f38b52fbacacc9001f32da8aa2e03ee8ad9c15b7a733eedce78fc814b4",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": false,
+      "design_improvement_proven": false,
+      "frame": "02_after_walk",
+      "pixel_fraction_rgb_delta_gt12": 0.75849,
+      "source_baseline_sha256": "2d8fe714d5a375dcb7be9ae9fcc0fe6e423a89b41033404e31295eb485178830",
+      "source_v2_sha256": "9f55a96473bbd44a11b1644d8086040ba16790607dfb515ecf3ac72c71e9f6f3",
+      "status": "GROUNDED_PLAYER_ENDPOINT_NO_MATCHED_CAMERA_SCORE"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "02b_fixed_threshold",
+      "pixel_fraction_rgb_delta_gt12": 0.19631,
+      "source_baseline_sha256": "4d83a47b1ee64a4c4bdc6f0d424a00a25c22f7563a0204f5f48e78ffbc7d869d",
+      "source_v2_sha256": "d6e9308c6159554256599ae35c2a0c271cf465a1c4cec154759c0c5e2ddc43a5",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "03_three_quarter",
+      "pixel_fraction_rgb_delta_gt12": 0.11193,
+      "source_baseline_sha256": "d74509df1d797b7d091aed8ae091192b7a74fd0f77d94549b047b0aaf61c8277",
+      "source_v2_sha256": "2fb38910a69254a1d50b3586d5f78267b5baf7f72107fa53eba98cae5d872ae3",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "04_interior",
+      "pixel_fraction_rgb_delta_gt12": 0.05615,
+      "source_baseline_sha256": "c7bc3ac79ed4f6b1101dbb2d910588d062bb1d5f5a2c182bff43351dd0073f19",
+      "source_v2_sha256": "6a9513f06c59ae5037e6dc89815cb0e8c6b2a68fd3d6aa9bd8618bd92b0951a1",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "04b_hay_storage",
+      "pixel_fraction_rgb_delta_gt12": 0.20533,
+      "source_baseline_sha256": "cf6524485483bac4f4ce540b4e71cb9d13420b3b5b2cfc6cb49efb1e9e0b405e",
+      "source_v2_sha256": "2158c0929b79cae9634e1a9e62d48dcda3ba2e2f594181e52dbef67e29c7a8ed",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "05_landmark_distance",
+      "pixel_fraction_rgb_delta_gt12": 0.08377,
+      "source_baseline_sha256": "6b4de048b1f256598aeb91734d83ace55ff133587a77b85e96559c64d3dc2a1b",
+      "source_v2_sha256": "1c7be9c2c92eee8c7a90d9f9a3359b5fbd706403e4cc9c3d3f1f911e9bd63f42",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    },
+    {
+      "camera_pose_matched": true,
+      "design_improvement_proven": false,
+      "frame": "06_terrain_probe",
+      "pixel_fraction_rgb_delta_gt12": 0.10436,
+      "source_baseline_sha256": "348b8749990fdaf2cea5a256cb71df469971be355f95ec452935d011cf5464e0",
+      "source_v2_sha256": "c446f8369c1e1347c8451c00bcbd9a229217974240bbe517c818803d68b4747b",
+      "status": "POSE_MATCHED_PIXEL_DELTA_REQUIRES_HUMAN_REVIEW"
+    }
+  ],
+  "human_hil_acceptance": false,
+  "official_server_sources_verified": true,
+  "private_lantern_accepted": false,
+  "same_engine_different_disposable_worlds": true,
+  "schema": "supracraft-h108-original-real-render-pixel-contrast/v1",
+  "shot_count": 8,
+  "source_compare": {
+    "camera_position": [
+      0.5,
+      69.938,
+      14
+    ],
+    "camera_target": [
+      0,
+      72.5,
+      5
+    ],
+    "human_visual_accepted": false,
+    "pixel_quality_improvement_verified": false,
+    "private_lantern_accepted": false,
+    "same_authored_pose": true,
+    "schema": "supracraft-h108-matched-camera-review/v1",
+    "separate_grounded_threshold_gameplay_witnesses": true,
+    "status": "POSE_MATCHED_CANDIDATE_COMPARISON_REVIEW_REQUIRED",
+    "stock_vanilla_client_verified": false
+  },
+  "status": "ACTUAL_V1_V2_RENDERED_SOURCE_PIXELS_REVIEW_REQUIRED",
+  "stock_client_verified": false
+}
