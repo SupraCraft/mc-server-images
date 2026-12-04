@@ -89,5 +89,22 @@ class H108NewGeometryTests(unittest.TestCase):
         self.assertNotIn("human_accepted",self.plan)
 
 
+class FrozenFirstRealOfficialWorldTests(unittest.TestCase):
+    def test_exact_native_first_pass_receipt_source_and_limits(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h108/redroof-v2-first-native-world.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),"b1c6f41311e41b38474597e7a2a118418b857c62")
+        j=json.loads(raw)
+        self.assertEqual(j["status"],"NEW_REDROOF_V2_OFFICIAL_BLOCK_STATE_ORACLES_ACCEPTED_BOUNDED")
+        self.assertEqual(j["source_jar_sha256"],m.SERVER_SHA256)
+        self.assertEqual(set(j["new_variant_correction_latencies"]),
+                         {"pens","interior","roof","landscape","threshold"})
+        self.assertTrue(j["source_historical_fixture_executed"])
+        self.assertFalse(j["renderer_pixels_reviewed"])
+        self.assertFalse(j["real_client_passage_test"])
+        self.assertFalse(j["human_visual_accepted"])
+        self.assertFalse(j["private_lantern_accepted"])
+
+
 if __name__=="__main__":
     unittest.main()
