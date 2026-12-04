@@ -31,6 +31,7 @@ def source_receipt(label):
       "renderer":{"name":"prismarine-viewer-core","client_world_source":"mineflayer exact-26.3 connection"},
       "h118_v4_native_predicates_executed":True,
       "h118_overlay_checked_official_groups":required,
+      "h118_original_v3_post_overlay_groups":sorted(m.PRIOR_CHECKS("111")),
       "h118_world_zip_deleted_due_to_early_provenance":True,
       "fixed_review_camera":{"frame":"02b_fixed_threshold","source":"authored_route_after_walk_position",
            "camera_position":pos,"camera_target":target,"presentation_only":True,
@@ -85,6 +86,20 @@ class FixedVisualOverlayContracts(unittest.TestCase):
             data["h118_overlay_checked_official_groups"].pop()
             (candidate/"visual-receipt.json").write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError,"H118_NO_ACTUAL_NATIVE_V4_BOUNDS"):
+                compare.compare(base,candidate,out)
+
+    def test_inherited_v3_wayfinding_missing_after_overlay_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"base";candidate=Path(d)/"candidate";out=Path(d)/"out"
+            for root,label in ((base,"00"),(candidate,"11")):
+                root.mkdir(parents=True)
+                (root/"visual-receipt.json").write_text(json.dumps(source_receipt(label)))
+                for name in FRAMES:
+                    Image.new("RGB",(640,360),"#5d819b").save(root/(name+".jpg"),quality=90)
+            changed=json.loads((candidate/"visual-receipt.json").read_text())
+            changed["h118_original_v3_post_overlay_groups"].remove("wayfinding")
+            (candidate/"visual-receipt.json").write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError,"H118_INHERITED_V3_AFTER_OVERLAY_NOT_PROVED"):
                 compare.compare(base,candidate,out)
 
     def test_no_v4_public_zip_may_claim_original_hil(self):
