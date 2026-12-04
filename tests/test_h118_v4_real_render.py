@@ -1,0 +1,109 @@
+"""H118 source-neutral v3/v4 overlay and matched screenshot falsifiers."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from PIL import Image,ImageDraw
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"tools"))
+import h118_v4_render_overlay as m
+import h118_compare_real_v4 as compare
+from h115_compare_flush_workbay import FRAMES
+
+
+def source_receipt(label):
+    pos=[0.5,69.938,14]
+    target=[0,72.5,5]
+    required=sorted("h118_"+k for k in m.h118.checks_v4(label))
+    views=[{"name":"02b_fixed_threshold","camera_position":pos,"camera_target":target,
+            "camera_authority":"presentation_only"}]
+    for name,(cam,tgt) in FRAMES.items():
+        if name=="02b_fixed_threshold":views[0]["camera_target"]=tgt;continue
+        views.append({"name":name,"camera_position":cam,"camera_target":tgt,
+                      "camera_authority":"presentation_only"})
+    return {
+      "schema":"supracraft.named-place-visual-smoke/v0.5",
+      "minecraft":{"version":"26.3"},"candidate_variant":"v3",
+      "h118_overlay_schema":m.SCHEMA,"h118_variant":label,
+      "official_server_verified":True,"status_protocol":777,
+      "renderer":{"name":"prismarine-viewer-core","client_world_source":"mineflayer exact-26.3 connection"},
+      "h118_v4_native_predicates_executed":True,
+      "h118_overlay_checked_official_groups":required,
+      "h118_world_zip_deleted_due_to_early_provenance":True,
+      "fixed_review_camera":{"frame":"02b_fixed_threshold","source":"authored_route_after_walk_position",
+           "camera_position":pos,"camera_target":target,"presentation_only":True,
+           "gameplay_authority":False,"new_control_without_historical_matched_source":True,
+           "design_improvement_self_attested":False},
+      "views":views,"threshold":{"authority":"grounded_threshold_evidence",
+                                  "passed":True,"server_position_witness":True},
+    }
+
+
+class FixedVisualOverlayContracts(unittest.TestCase):
+    def test_control_00_has_exact_111_workbay_only(self):
+        p=m.compose_treatment(m.PRIOR_MAIN,"111","00")
+        self.assertEqual(p,m.PRIOR_MAIN("111"))
+        self.assertEqual(len(m.compose_checks(m.PRIOR_CHECKS,"111","00")),12)
+
+    def test_combined_11_keeps_111_and_adds_eight_commands(self):
+        p=m.compose_treatment(m.PRIOR_MAIN,"111","11")
+        self.assertEqual(p[:len(m.PRIOR_MAIN("111"))],m.PRIOR_MAIN("111"))
+        self.assertEqual(p[len(m.PRIOR_MAIN("111")):],m.h118.treatment_v4("11"))
+
+    def test_unknown_renderer_cell_rejected(self):
+        for bad in ("10","01","111",None):
+            with self.assertRaisesRegex(ValueError,"H118_EXPECTS_EXACT"):
+                m.compose_treatment(m.PRIOR_MAIN,"111",bad)
+        with self.assertRaisesRegex(ValueError,"H118_EXPECTS_EXACT"):
+            m.compose_checks(m.PRIOR_CHECKS,"000","11")
+
+    def test_native_overlay_checks_separate_from_original_seven(self):
+        proof=m.compose_checks(m.PRIOR_CHECKS,"111","11")
+        self.assertEqual(len(proof),12)
+        self.assertEqual(set(proof)-set(m.PRIOR_CHECKS("111")),
+                         {"h118_"+k for k in m.h118.checks_v4("11")})
+
+    def test_synthetic_comparison_required_camera_and_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"base";candidate=Path(d)/"candidate";out=Path(d)/"out"
+            for root,label,color in ((base,"00","#7d4a3e"),(candidate,"11","#ab653f")):
+                root.mkdir(parents=True)
+                (root/"visual-receipt.json").write_text(json.dumps(source_receipt(label)))
+                for name in FRAMES:
+                    img=Image.new("RGB",(640,360),"#5d819b")
+                    ImageDraw.Draw(img).rectangle((130,90,460,310),fill=color)
+                    img.save(root/(name+".jpg"),quality=90)
+            r=compare.compare(base,candidate,out)
+            self.assertEqual(r["frame_count"],4)
+            self.assertEqual(len(r["frames"]),4)
+            self.assertFalse(r["pixel_delta_proves_aesthetic_quality"])
+            self.assertFalse(r["stock_client_verified"])
+            self.assertTrue((out/"v3-v4-actual-matched-pixel-contact.jpg").is_file())
+            data=json.loads((candidate/"visual-receipt.json").read_text())
+            data["h118_overlay_checked_official_groups"].pop()
+            (candidate/"visual-receipt.json").write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,"H118_NO_ACTUAL_NATIVE_V4_BOUNDS"):
+                compare.compare(base,candidate,out)
+
+    def test_no_v4_public_zip_may_claim_original_hil(self):
+        txt=(ROOT/"tools/h118_v4_render_overlay.py").read_text()
+        self.assertIn('p.unlink()',txt)
+        self.assertIn('"h118_world_zip_deleted_due_to_early_provenance"',txt)
+        self.assertIn('"human_visual_accepted":False',txt)
+
+    def test_original_engine_unchanged(self):
+        txt=(ROOT/"tools/h118_v4_render_overlay.py").read_text()
+        self.assertIn("rc=core.main()",txt)
+        self.assertIn("h115.treatment=planned",txt)
+        self.assertIn("h115.checks=checked",txt)
+
+    def test_original_appearance_not_a_self_promotion(self):
+        txt=(ROOT/"tools/h118_compare_real_v4.py").read_text()
+        self.assertIn('"pixel_delta_proves_aesthetic_quality":False',txt)
+        self.assertIn('"private_lantern_accepted":False',txt)
+
+
+if __name__=="__main__":
+    unittest.main()
