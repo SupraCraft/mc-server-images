@@ -138,5 +138,25 @@ class FrozenRealPixelEvidenceTests(unittest.TestCase):
         self.assertFalse(r["lantern_story_visual_accepted"])
 
 
+class FrozenRealCameraConfoundTests(unittest.TestCase):
+    def test_exact_camera_receipt_proves_viewpoint_confound_not_improvement(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h107/redroof-camera-confound-source-verified.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),"48fb32ff93cddcf6fea20277d29258f48b1576d0")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"SOURCE_PINNED_PIXEL_QA_REVIEW_REQUIRED")
+        self.assertEqual(r["unmatched_camera_count"],1)
+        self.assertEqual(len(r["cases"]),7)
+        after={x["frame"]:x for x in r["cases"]}
+        moved=after["02_after_walk.jpg"]
+        self.assertAlmostEqual(moved["camera_displacement_blocks"],0.21601,places=5)
+        self.assertTrue(moved["camera_change_confounds_pixel_improvement"])
+        self.assertEqual(moved["status"],"CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON")
+        self.assertTrue(after["05_landmark_distance.jpg"]["camera_matched"])
+        self.assertTrue(after["06_terrain_probe.jpg"]["camera_matched"])
+        self.assertFalse(r["design_changes_verified_as_improvement"])
+        self.assertFalse(r["stock_client_verified"])
+
+
 if __name__=="__main__":
     unittest.main()
