@@ -94,7 +94,8 @@ class FrozenRealModelEvidenceTests(unittest.TestCase):
     def test_heavy_model_job_manual_only_after_first_rep(self):
         workflow=(Path(__file__).resolve().parents[1]/".github/workflows/h107-smolvlm2-original-camera.yml").read_text()
         self.assertIn("if: github.event_name == 'workflow_dispatch'",workflow)
-        self.assertIn("H107 first",workflow) if False else None
+        self.assertIn("No routine 1GB CPU model download/inference",workflow)
+        self.assertIn("H107",workflow)
 
 
 if __name__=="__main__":
