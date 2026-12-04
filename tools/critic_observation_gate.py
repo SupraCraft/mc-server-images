@@ -10,6 +10,56 @@ MEDIA_SCHEMA = "supracraft-critic-media-probe/v1"
 SEVERITY = {"info", "minor", "major", "critical"}
 
 
+CORRECTION_LANES = {
+    "world_design", "asset", "lighting", "wayfinding", "capture",
+    "accessibility", "gameplay", "audio", "unknown",
+}
+
+
+def proposed_corrections(response, observations):
+    """Validate actionable feedback, never claim a correction was implemented."""
+    mode = response.get("review_mode", "observation")
+    if mode not in ("observation", "corrective"):
+        raise ValueError("INVALID_REVIEW_MODE")
+    if mode == "observation":
+        if "corrections" in response:
+            raise ValueError("CORRECTIVE_MODE_REQUIRED")
+        return None
+    actions = response.get("corrections")
+    if not isinstance(actions, list) or len(actions) > 64:
+        raise ValueError("INVALID_CORRECTIONS")
+    required = {i for i, item in enumerate(observations)
+                if item["severity"] in ("major", "critical")}
+    seen = set()
+    normalized = []
+    for action in actions:
+        if not isinstance(action, dict):
+            raise ValueError("INVALID_CORRECTION")
+        index = action.get("observation_index")
+        if type(index) is not int or not 0 <= index < len(observations):
+            raise ValueError("CORRECTION_OBSERVATION_MISMATCH")
+        if index in seen or observations[index]["severity"] == "info":
+            raise ValueError("DUPLICATE_OR_NONACTIONABLE_CORRECTION")
+        lane = action.get("owner_lane")
+        if not isinstance(lane, str) or lane not in CORRECTION_LANES:
+            raise ValueError("INVALID_CORRECTION_LANE")
+        for field in ("proposed_change", "verification"):
+            value = action.get(field)
+            if not isinstance(value, str) or not 12 <= len(value.strip()) <= 500:
+                raise ValueError("CORRECTION_AND_RETEST_REQUIRED")
+        seen.add(index)
+        normalized.append({
+            "observation_index": index,
+            "owner_lane": lane,
+            "proposed_change": action["proposed_change"].strip(),
+            "verification": action["verification"].strip(),
+            "status": "PROPOSED_REVIEW_REQUIRED",
+        })
+    if not required <= seen:
+        raise ValueError("MAJOR_FINDING_WITHOUT_CORRECTION")
+    return sorted(normalized, key=lambda a: a["observation_index"])
+
+
 def accept(media, response):
     if media.get("schema") != MEDIA_SCHEMA or media.get("review_status") != "REVIEW_REQUIRED":
         raise ValueError("UNTRUSTED_MEDIA_RECEIPT")
@@ -68,7 +118,8 @@ def accept(media, response):
                 type(v) not in (int, float) or not 0 <= v <= 1 for v in region
             ) or region[0] >= region[2] or region[1] >= region[3]:
                 raise ValueError("INVALID_IMAGE_REGION")
-    return {
+    actions = proposed_corrections(response, observations)
+    result = {
         "schema": "supracraft-critic-admission/v1",
         "status": "EVIDENCE_ADMISSIBLE_REVIEW_REQUIRED",
         "qualified_model": False,
@@ -78,6 +129,11 @@ def accept(media, response):
         "disposition": disposition,
         "observation_count": len(observations),
     }
+    if actions is not None:
+        result["corrections"] = actions
+        result["correction_status"] = "PROPOSED_REVIEW_REQUIRED"
+        result["corrections_verified"] = False
+    return result
 
 
 def main():

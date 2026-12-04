@@ -144,5 +144,74 @@ class EvidenceGateTests(unittest.TestCase):
             accept(self.media, self.response)
 
 
+class CorrectiveFeedbackTests(unittest.TestCase):
+    def setUp(self):
+        EvidenceGateTests.setUp(self)
+
+    def corrective(self):
+        self.response["review_mode"] = "corrective"
+        self.response["observations"][0]["severity"] = "major"
+        self.response["corrections"] = [{
+            "observation_index": 0,
+            "owner_lane": "wayfinding",
+            "proposed_change": "Add distinct readable text beside each choice.",
+            "verification": "Retest both choices in the same grounded player view.",
+        }]
+
+    def test_action_is_proposed_not_verified(self):
+        self.corrective()
+        result = accept(self.media, self.response)
+        self.assertEqual(result["correction_status"], "PROPOSED_REVIEW_REQUIRED")
+        self.assertFalse(result["corrections_verified"])
+        self.assertFalse(result["qualified_model"])
+        self.assertEqual(result["corrections"][0]["owner_lane"], "wayfinding")
+
+    def test_major_requires_action(self):
+        self.corrective()
+        self.response["corrections"] = []
+        with self.assertRaisesRegex(ValueError, "MAJOR_FINDING_WITHOUT_CORRECTION"):
+            accept(self.media, self.response)
+
+    def test_wrong_observation_or_boolean_index_refused(self):
+        self.corrective()
+        for index in (1, -1, True):
+            with self.subTest(index=index):
+                self.response["corrections"][0]["observation_index"] = index
+                with self.assertRaisesRegex(ValueError, "CORRECTION_OBSERVATION_MISMATCH"):
+                    accept(self.media, self.response)
+
+    def test_duplicate_actions_refused(self):
+        self.corrective()
+        self.response["corrections"].append(copy.deepcopy(self.response["corrections"][0]))
+        with self.assertRaisesRegex(ValueError, "DUPLICATE"):
+            accept(self.media, self.response)
+
+    def test_retest_and_lane_required(self):
+        self.corrective()
+        action = self.response["corrections"][0]
+        action["verification"] = "ok"
+        with self.assertRaisesRegex(ValueError, "CORRECTION_AND_RETEST_REQUIRED"):
+            accept(self.media, self.response)
+        action["verification"] = "Compare matching before and after frames."
+        action["owner_lane"] = "arbitrary"
+        with self.assertRaisesRegex(ValueError, "INVALID_CORRECTION_LANE"):
+            accept(self.media, self.response)
+
+    def test_actions_without_opt_in_refused(self):
+        self.corrective()
+        del self.response["review_mode"]
+        with self.assertRaisesRegex(ValueError, "CORRECTIVE_MODE_REQUIRED"):
+            accept(self.media, self.response)
+
+    def test_corrective_abstention_does_not_invent_action(self):
+        self.corrective()
+        self.response["disposition"] = "abstain"
+        self.response["uncertainty"] = "Insufficient evidence to assess this scene."
+        self.response["observations"] = []
+        self.response["corrections"] = []
+        self.assertEqual(accept(self.media, self.response)["corrections"], [])
+        self.assertFalse(accept(self.media, self.response)["corrections_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()
