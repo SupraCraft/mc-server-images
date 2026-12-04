@@ -115,5 +115,27 @@ class FrozenFirstRealNativeV4Tests(unittest.TestCase):
         self.assertFalse(p["private_lantern_accepted"])
 
 
+class FrozenCorrectedNativeV4Tests(unittest.TestCase):
+    def test_corrected_original_4x_post_overlay_contract_remains_green(self):
+        raw=(ROOT/"evidence/h118/redroof-v4-corrected-post-overlay-first-native.json").read_bytes()
+        header=b"blob "+str(len(raw)).encode()+b"\x00"
+        self.assertEqual(hashlib.sha1(header+raw).hexdigest(),
+                         "687e2cfd908884765182fc576921e4324621919a")
+        p=json.loads(raw)
+        self.assertEqual(p["source_run_id"],47434905152)
+        self.assertEqual(p["status"],"CORRECTED_POST_OVERLAY_V3_PRESERVATION_4_OF_4_ACCEPTED_BOUNDED")
+        self.assertEqual([x["cell"] for x in p["cells"]],list(m.CELLS))
+        for x in p["cells"]:
+            self.assertEqual(set(x["v3_post_overlay_retained_groups"]),{
+                "workstations","wayfinding","lighting","aisle_y69",
+                "aisle_y70","aisle_y71","preserved_gates"})
+            self.assertEqual(len(x["new_group_witnesses"]),5)
+            self.assertEqual(x["official_jar_sha256"],m.SERVER_SHA256)
+            self.assertFalse(x["visual_accepted"])
+            self.assertFalse(x["stock_client_verified"])
+        self.assertFalse(p["actual_visual_quality"])
+        self.assertFalse(p["private_lantern_accepted"])
+
+
 if __name__=="__main__":
     unittest.main()
