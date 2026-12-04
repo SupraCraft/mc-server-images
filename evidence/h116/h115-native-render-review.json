@@ -1,0 +1,31 @@
+{
+  "schema": "h116-native-render-review/v1",
+  "run_id": 47316966047,
+  "job_id": 144987005136,
+  "original_source_head": "f2dd1b1241059dd022d5e0c0f481a30ffe4bc6ae",
+  "artifact": {
+    "id": 15832432209,
+    "reported_digest": "sha256:7ea7a0588fea599c06abc273f58def0a2cc814f563cf012057c07df87eadc2a9",
+    "size_in_bytes": 3278242,
+    "raw_zip_independently_downloaded": false
+  },
+  "original_stdout": "{\"contact_sha256\": \"a2d951acb9482c6b95eac59e2325bba4c29482171339e11d41a698f636c36b99\", \"frames\": [{\"fraction_rgb_delta_gt12\": 0.00543, \"matched_pose\": true, \"name\": \"02b_fixed_threshold\", \"v2_sha256\": \"d6e9308c6159554256599ae35c2a0c271cf465a1c4cec154759c0c5e2ddc43a5\", \"v3_sha256\": \"33a798a3fa40710ebc668949762dc1f84450a59752b358293d385e97b6e5bf96\"}, {\"fraction_rgb_delta_gt12\": 0.09543, \"matched_pose\": true, \"name\": \"08_workbay_east\", \"v2_sha256\": \"00c9dcad12c90b710d210e4d0ff8e968699c1c5ad2c68d7dd9be9cd03b04f4b4\", \"v3_sha256\": \"ebc19b07ed72dfe07e88384933a936d7f100d21c6e1a7ce3cc0e64a28fdaeaae\"}, {\"fraction_rgb_delta_gt12\": 0.09747, \"matched_pose\": true, \"name\": \"09_workbay_west\", \"v2_sha256\": \"fe1cfb98a896cc0f32c2da88939f9bd384d83250c920ab813112a5bd3c706714\", \"v3_sha256\": \"06932327bec90afb57b43de4af69a40288286f4ebd1bfbf8982d9485b1bcd41a\"}, {\"fraction_rgb_delta_gt12\": 0.12717, \"matched_pose\": true, \"name\": \"10_workbay_aisle\", \"v2_sha256\": \"e2beedfff82bd38952a55e9b480eff15a5cf679f7cc5665831f870c70026a664\", \"v3_sha256\": \"eff638e39811ab8044ebb134b38c178ac864ec790ed5aa8031dc5dfda00f0a75\"}], \"grounded_threshold_witnesses\": true, \"human_accepted\": false, \"renderer\": {\"asset_policy\": \"exact-version viewer assets\", \"capture\": \"node-canvas-webgl after explicit chunk-render completion\", \"client_world_source\": \"mineflayer exact-26.3 connection\", \"inspection_camera_policy\": \"viewer-only; traversal actor remains grounded\", \"name\": \"prismarine-viewer-core\", \"presentation_asset_version\": \"26.3\", \"render_view_distance_chunks\": 4, \"semantic_authority\": false}, \"review_preview_sha256\": \"1ce881981a52a85cc75df89bd5d1d8f98ba20b3aaf005e5f2aa74b0a3db106fb\", \"schema\": \"h115-real-flush-workbay-visual-pair/v1\", \"source_native_checks\": true, \"status\": \"ACTUAL_PIXELS_REVIEW_REQUIRED\", \"visual_accepted\": false}",
+  "preview": {
+    "path": "evidence/h116/h115-native-render-contact-preview.jpg.b64",
+    "chunks": 141,
+    "encoding": "base64",
+    "reported_decoded_sha256": "1ce881981a52a85cc75df89bd5d1d8f98ba20b3aaf005e5f2aa74b0a3db106fb",
+    "sha256_independently_verified": false,
+    "scope": "original native-render preview reconstructed from contiguous original job stdout; viewed directly"
+  },
+  "direct_visual_critique": {
+    "reviewer": "session assistant",
+    "findings": [
+      "V3 overhead lamps and side-mounted crafting stations visible; floor lamps removed; aisle stripes visibly delineate the route.",
+      "Interior remains sparse. Large hay stacks dominate the view, particularly near the through-route. Work-bay contents appear grouped on the far wall; visual separation alone does not establish access.",
+      "Threshold difference is small, and exterior opening/central corridor appear unobstructed in these views.",
+      "Retain V3 as functional trial candidate; do not promote as final aesthetic design or human usability acceptance. Prioritize native ordinary-player interaction and actual audio capture."
+    ],
+    "limitations": "Reduced contact-sheet preview only; not full-resolution pixel or audio review, not independent human acceptance."
+  }
+}
