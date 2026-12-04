@@ -116,5 +116,30 @@ class PairedSourceOnlyTests(unittest.TestCase):
             m.analyze(self.a,self.b,self.out)
 
 
+class FrozenFirstRealRenderedPairTests(unittest.TestCase):
+    def test_authentic_original_github_result_is_immutable_and_not_human_accepted(self):
+        import hashlib
+        f=ROOT/"evidence/h108/redroof-v1-v2-first-real-camera-qa.json"
+        raw=f.read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),
+                         "4a815a4336e97407a7fb3744a4dfca579083f39a")
+        data=json.loads(raw)
+        self.assertEqual(data["status"],"ACTUAL_V1_V2_RENDERED_SOURCE_PIXELS_REVIEW_REQUIRED")
+        self.assertEqual(data["shot_count"],8)
+        self.assertEqual(data["contact_sheet_sha256"],
+                         "fa456c8cd2ff2266bc0d8c92c97832d8eaac21eed2091210a1f2609997413faa")
+        by={x["frame"]:x for x in data["frames"]}
+        self.assertEqual(by["02_after_walk"]["status"],
+                         "GROUNDED_PLAYER_ENDPOINT_NO_MATCHED_CAMERA_SCORE")
+        self.assertTrue(by["02b_fixed_threshold"]["camera_pose_matched"])
+        self.assertAlmostEqual(by["02b_fixed_threshold"]["pixel_fraction_rgb_delta_gt12"],0.19631,places=5)
+        self.assertAlmostEqual(by["03_three_quarter"]["pixel_fraction_rgb_delta_gt12"],0.11193,places=5)
+        self.assertFalse(data["human_hil_acceptance"])
+        self.assertFalse(data["stock_client_verified"])
+        self.assertFalse(data["corrections_proven_visually"])
+        self.assertFalse(data["private_lantern_accepted"])
+
+
 if __name__=="__main__":
     unittest.main()
