@@ -1,5 +1,6 @@
 """H118 source-neutral v3/v4 overlay and matched screenshot falsifiers."""
 import json
+import hashlib
 from pathlib import Path
 import sys
 import tempfile
@@ -27,6 +28,10 @@ def source_receipt(label):
       "schema":"supracraft.named-place-visual-smoke/v0.5",
       "minecraft":{"version":"26.3"},"candidate_variant":"v3",
       "h118_overlay_schema":m.SCHEMA,"h118_variant":label,
+      "h118_original_viewer_code_reused":True,
+      "h118_overlay_command_sha256":hashlib.sha256(json.dumps(
+          m.h118.treatment_v4(label),separators=(",",":")
+      ).encode()).hexdigest(),
       "official_server_verified":True,"status_protocol":777,
       "renderer":{"name":"prismarine-viewer-core","client_world_source":"mineflayer exact-26.3 connection"},
       "h118_v4_native_predicates_executed":True,
@@ -100,6 +105,20 @@ class FixedVisualOverlayContracts(unittest.TestCase):
             changed["h118_original_v3_post_overlay_groups"].remove("wayfinding")
             (candidate/"visual-receipt.json").write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError,"H118_INHERITED_V3_AFTER_OVERLAY_NOT_PROVED"):
+                compare.compare(base,candidate,out)
+
+    def test_forged_v4_treatment_receipt_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"base";candidate=Path(d)/"candidate";out=Path(d)/"out"
+            for root,label in ((base,"00"),(candidate,"11")):
+                root.mkdir(parents=True)
+                (root/"visual-receipt.json").write_text(json.dumps(source_receipt(label)))
+                for name in FRAMES:
+                    Image.new("RGB",(640,360),"#5d819b").save(root/(name+".jpg"),quality=90)
+            changed=json.loads((candidate/"visual-receipt.json").read_text())
+            changed["h118_overlay_command_sha256"]="0"*64
+            (candidate/"visual-receipt.json").write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError,"H118_ACTUAL_GAME_TREATMENT_DIGEST_MISMATCH"):
                 compare.compare(base,candidate,out)
 
     def test_no_v4_public_zip_may_claim_original_hil(self):
