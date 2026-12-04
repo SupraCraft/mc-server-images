@@ -3,8 +3,8 @@ const fs=require('fs')
 const mineflayer=require('mineflayer')
 const {Vec3}=require('vec3')
 const env=process.env
-const bot=mineflayer.createBot({host:'127.0.0.1',port:Number(env.MC_PORT),username:'SupraCraftWorkbay',auth:'offline',version:'26.3'})
-const result={schema:'h115-workbay-client/v1',version:'26.3',player:'SupraCraftWorkbay',stock_client:false}
+const bot=mineflayer.createBot({host:'127.0.0.1',port:Number(env.MC_PORT),username:'SupraCraftBay',auth:'offline',version:'26.3'})
+const result={schema:'h115-workbay-client/v1',version:'26.3',player:'SupraCraftBay',stock_client:false}
 const file=env.H115_TRACE
 function record(direction,name,data){
   fs.appendFileSync(file,JSON.stringify({at:Date.now(),direction,name,data},(_k,v)=>typeof v==='bigint'?v.toString():v)+'\n')
