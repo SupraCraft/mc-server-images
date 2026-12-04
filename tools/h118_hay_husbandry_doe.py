@@ -48,8 +48,8 @@ def treatment_v4(cell):
     if zone:
         # Semi-open feed prep side dividers and troughs, never x=-2..2 aisle.
         plan.extend([
-            "fill -3 70 2 -3 70 4 minecraft:oak_fence",
-            "fill 3 70 2 3 70 4 minecraft:oak_fence",
+            "fill -4 70 -4 -4 70 -2 minecraft:oak_fence",
+            "fill 4 70 -4 4 70 -2 minecraft:oak_fence",
             "setblock -7 70 1 minecraft:water_cauldron[level=3]",
             "setblock 7 70 1 minecraft:water_cauldron[level=3]",
         ])
@@ -64,8 +64,8 @@ def checks_v4(cell):
          block(-5,72,3,"air" if compact else "hay_block"),
          block(5,72,3,"air" if compact else "hay_block")]),
       "functional_husbandry":(
-        [block(-3,70,3,"oak_fence" if zone else "air"),
-         block(3,70,3,"oak_fence" if zone else "air"),
+        [block(-4,70,-3,"oak_fence" if zone else "air"),
+         block(4,70,-3,"oak_fence" if zone else "air"),
          block(-7,70,1,"water_cauldron[level=3]" if zone else "air"),
          block(7,70,1,"water_cauldron[level=3]" if zone else "air")]),
       "same_aisle":(
@@ -124,6 +124,13 @@ def run_cell(cell,jar,out):
                     for name,predicates in checks_v4(cell).items():
                         observe(server,log,"H118_"+cell+"_"+name.upper(),predicates)
                     receipt["new_group_witnesses"]=sorted(checks_v4(cell))
+                    # H118 first native 4/4 source PASS had a masking bug: it
+                    # checked inherited H115 groups before, not after overlay.
+                    # Prove exact same v3 wayfinding/workstation/lighting and
+                    # central aisle state AFTER the new divider treatment too.
+                    for name,predicates in checks("111").items():
+                        observe(server,log,"H118_"+cell+"_RETAINED_"+name.upper(),predicates)
+                    receipt["v3_post_overlay_retained_groups"]=sorted(checks("111"))
                     send(server,"save-all flush")
                     send(server,"stop")
                     if server.wait(timeout=45)!=0:
