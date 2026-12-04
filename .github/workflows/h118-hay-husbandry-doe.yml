@@ -25,7 +25,8 @@ jobs:
       - run: python3 -B -m unittest discover -s tests -p 'test_h118_hay_husbandry_doe.py' -v
 
   fresh-world-hay-control-and-zone-only:
-    if: github.event.repository.private == false
+    # First actual native 2x2 at GHA 47433556789, repeat only by dispatch.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -55,7 +56,8 @@ jobs:
           if-no-files-found: warn
 
   fresh-world-compact-hay-and-composed:
-    if: github.event.repository.private == false
+    # First actual native 2x2 at GHA 47433556789, repeat only by dispatch.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
