@@ -1,0 +1,106 @@
+{
+  "schema": "h114-first-native-workbay-readback/v1",
+  "run_id": 47311653875,
+  "source_head": "4deed9e24ad57bf2324f79129d4fb3d40da7d50a",
+  "source_job": 144968279637,
+  "source_job_conclusion": "success",
+  "scope": "original native job stdout, timestamp removed; artifact metadata only, raw ZIP not independently downloaded",
+  "native_cells": [
+    {
+      "cell": "000",
+      "job_id": 144968347512,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"000\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 0, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"f16a70f0f5b169341457e887dfd362d2606f71a85f1c74dd6605b7d936c57f18\", \"treatment_sha256\": \"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829536354,
+        "name": "h114-workbay-000",
+        "reported_digest": "sha256:e32cbaab23cb1b6a2caa5f780479b5e0dbc1abbab6d9183ab475a8e76d427f0c",
+        "expired_at_census": false,
+        "size_in_bytes": 3564
+      }
+    },
+    {
+      "cell": "001",
+      "job_id": 144968347416,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"001\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 1, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"2f0ac318b22d4e68163a3e98be27427de3d887fef33a0cbd57001cdb34a82c40\", \"treatment_sha256\": \"40088799b8d87e7ad7e962d688639393dfe770573e8d9f035c6cf6e258396d65\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829201931,
+        "name": "h114-workbay-001",
+        "reported_digest": "sha256:f2ed1f85c4ffd0cd9605ccacb90f869b0a5edb73c9fe5f082b67723ceb39c2c5",
+        "expired_at_census": false,
+        "size_in_bytes": 3583
+      }
+    },
+    {
+      "cell": "010",
+      "job_id": 144968347521,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"010\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 0, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"186d17b393a04421a42693bdae4ee98d3ab8ea45e9c398041f05f3327005a8a9\", \"treatment_sha256\": \"7abb488123440330c865415e9d6e8185174ee2de7b7027443266369b8989f73a\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829495540,
+        "name": "h114-workbay-010",
+        "reported_digest": "sha256:6726eafc0fae621f427b5860942cd06d836080499617fa81bb9d148ef26bbd32",
+        "expired_at_census": false,
+        "size_in_bytes": 3570
+      }
+    },
+    {
+      "cell": "011",
+      "job_id": 144968347569,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"011\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 1, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"5a80f25b5a7cb308a00dfd6dc6afcff9b63cb78438c189b73ce17f93b6538175\", \"treatment_sha256\": \"8e23a48b4fb5027a73d836c636954b72572cef4674a6e492b6bce997b6b6f9c0\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829716228,
+        "name": "h114-workbay-011",
+        "reported_digest": "sha256:a421495114dce1795ffaddd3b4584f6f558e0d357a65606e64957a560fce64b9",
+        "expired_at_census": false,
+        "size_in_bytes": 3594
+      }
+    },
+    {
+      "cell": "100",
+      "job_id": 144968347571,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"100\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 0, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"f56c202a1f69e457a348a4c9397c781b526168cb5d71063562d1031af09bb59c\", \"treatment_sha256\": \"1380f67dc7f779fdb7098cfa5a4a09e08ecd8ffb65f060cd42c30e2283946054\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829490581,
+        "name": "h114-workbay-100",
+        "reported_digest": "sha256:897099f22839b7709c537122af9b954c307a5c7b7bdac7c6f138f4fd07572fc6",
+        "expired_at_census": false,
+        "size_in_bytes": 3594
+      }
+    },
+    {
+      "cell": "101",
+      "job_id": 144968347559,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"101\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 1, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"857695709eea31969d8111b9fd24c7ff9dc02b53c78a01f089d06698022fff7c\", \"treatment_sha256\": \"2dfc609662805fad538a17d47e3e6e5166761140213c943ba2332ceb92eb5c5b\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829791063,
+        "name": "h114-workbay-101",
+        "reported_digest": "sha256:82fe2a9abf30b9f9d0f5d50ef50632bc4ed89c543565d88fe5b21ca213b00710",
+        "expired_at_census": false,
+        "size_in_bytes": 3607
+      }
+    },
+    {
+      "cell": "110",
+      "job_id": 144968347484,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"110\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 0, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"bd6367ceff80a12cfcfe0068c93f0ff71bb890cdf96ae3b2cdf877c34c69d779\", \"treatment_sha256\": \"94c952d562300fb0e7a013826c4d511cd087f2d4a1fabf04bf55c6b67670b114\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829556517,
+        "name": "h114-workbay-110",
+        "reported_digest": "sha256:bb512c5e857a358ff4b7f5eb23a7a328ffa5336c8ffa15ae43c0a086187c951f",
+        "expired_at_census": false,
+        "size_in_bytes": 3599
+      }
+    },
+    {
+      "cell": "111",
+      "job_id": 144968347542,
+      "stdout": "{\"baseline_observed\": true, \"cell\": \"111\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 1, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y70\", \"aisle_y71\", \"aisle_y72\", \"preserved_gates\"], \"schema\": \"redroof-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"0e4f624a28b785bfeb2f583f3f7c7e33eb293d8d1c864f5b26db4dc26270d722\", \"treatment_sha256\": \"67da118a00b9626bf77afdd438e6c261141224898e29c9a578a180bd948b2b17\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15828712905,
+        "name": "h114-workbay-111",
+        "reported_digest": "sha256:1f6c39a3867cb5af6766bf99f3f3538d69a7357c08bee9bba3c5dde72ef071ff",
+        "expired_at_census": false,
+        "size_in_bytes": 3616
+      }
+    }
+  ]
+}
