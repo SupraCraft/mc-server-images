@@ -1,0 +1,106 @@
+{
+  "schema": "h115-first-native-flush-workbay-readback/v1",
+  "run_id": 47316966047,
+  "source_head": "f2dd1b1241059dd022d5e0c0f481a30ffe4bc6ae",
+  "source_job": 144986378311,
+  "source_job_conclusion": "success",
+  "scope": "original native job stdout, timestamp removed; artifact metadata only, raw ZIP not independently downloaded",
+  "native_cells": [
+    {
+      "cell": "000",
+      "job_id": 144986453458,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"000\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 0, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"e7265bbe5a0efdc2d5f558684e7eee5578c732d19f95390b48efccb2f1df1b59\", \"treatment_sha256\": \"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15831916228,
+        "name": "h115-flush-native-000",
+        "reported_digest": "sha256:f9454b54915f8b46400b94c9e910b7f0f5ae3ea957f31af86eac6b0376894643",
+        "expired_at_census": false,
+        "size_in_bytes": 3601
+      }
+    },
+    {
+      "cell": "001",
+      "job_id": 144986453370,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"001\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 1, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"ebd1d4891ae212ebfba99da55af835a4460c6ca0c68fd5ff9ab9e9f11109bf13\", \"treatment_sha256\": \"39b736f2f29e102ee8e414132aae1d7ee3588a8afee09cacaa6820e630c9b8e6\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15831474059,
+        "name": "h115-flush-native-001",
+        "reported_digest": "sha256:12d0d58e63930c838a459073d446e3a5f4604def6839d24afd5fe1562353ce0a",
+        "expired_at_census": false,
+        "size_in_bytes": 3630
+      }
+    },
+    {
+      "cell": "010",
+      "job_id": 144986453494,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"010\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 0, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"9b02c417927ec8ef92a945c46d47dbbe9aeda27c5e21293fdb15b4dc11afd122\", \"treatment_sha256\": \"b7de047f207dea87ba99eef4dd34ec00aa3a22c05993520aef5c2027bbe45dec\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15831082450,
+        "name": "h115-flush-native-010",
+        "reported_digest": "sha256:f761ea812c76cfb6bbc833e238452e4e85e91300a111287bb4c97571e670a51c",
+        "expired_at_census": false,
+        "size_in_bytes": 3605
+      }
+    },
+    {
+      "cell": "011",
+      "job_id": 144986453355,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"011\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 0, \"lighting\": 1, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"78b991f27321b250b664e53345da41cae2dbb3e764a75dcc760846053b790374\", \"treatment_sha256\": \"9159bbe634becf92ce225b88779d62e121e8eff764be333f9b43ee607523ce79\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15830428319,
+        "name": "h115-flush-native-011",
+        "reported_digest": "sha256:1b1b4fbf3f5f1acc06bc134907bcbe87170a037d770a2f9af8e82a7295899ad3",
+        "expired_at_census": false,
+        "size_in_bytes": 3649
+      }
+    },
+    {
+      "cell": "100",
+      "job_id": 144986453525,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"100\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 0, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"60260b03fbdf287873032bd73bc14139c8a235a351169bedcbad091a318f4f05\", \"treatment_sha256\": \"649159d5d329f5a455a4cfeefb11b124b2a1088927270f897727868687aba3a7\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15830253712,
+        "name": "h115-flush-native-100",
+        "reported_digest": "sha256:bded4b8be664632d671f9e5f030fc3eaeee1cf98fea0ddfd8087da3ca6e8b1b0",
+        "expired_at_census": false,
+        "size_in_bytes": 3623
+      }
+    },
+    {
+      "cell": "101",
+      "job_id": 144986453432,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"101\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 1, \"wayfinding\": 0}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"67fd2b4d0b70dbe1baa5034590446259d86e398c2d6e6686f7f843f5342c82af\", \"treatment_sha256\": \"b65b7ad48c10b147b3eca5d486338423382bbf6a7f44e765ac003a7e83cd4924\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829974655,
+        "name": "h115-flush-native-101",
+        "reported_digest": "sha256:edc02fa85dab7519b86a66b0ce0c0531922f07214e711c5576642522f0d08932",
+        "expired_at_census": false,
+        "size_in_bytes": 3638
+      }
+    },
+    {
+      "cell": "110",
+      "job_id": 144986453439,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"110\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 0, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"066c748ed69eab704139354d692d9265c7b321f39bd905ebf544a0a9fa8344ae\", \"treatment_sha256\": \"1975f118f76e2a7ee179c71180c9982fffb6eaa9e24be86adb193fdd104d6202\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15829894684,
+        "name": "h115-flush-native-110",
+        "reported_digest": "sha256:7ac3c9d55011bcbc2b94e0cecc2ce2bb2c269c83a75551252b81a1bf1b61927e",
+        "expired_at_census": false,
+        "size_in_bytes": 3619
+      }
+    },
+    {
+      "cell": "111",
+      "job_id": 144986453510,
+      "stdout": "{\"baseline_floor_y\": 69, \"baseline_observed\": true, \"cell\": \"111\", \"gameplay_accepted\": false, \"human_accepted\": false, \"jar_sha256\": \"d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64\", \"levels\": {\"geometry\": 1, \"lighting\": 1, \"wayfinding\": 1}, \"native_checks\": [\"workstations\", \"wayfinding\", \"lighting\", \"aisle_y69\", \"aisle_y70\", \"aisle_y71\", \"preserved_gates\"], \"schema\": \"redroof-flush-workbay-doe/v1\", \"scope\": \"NATIVE_BLOCK_STATE_SCREENING_ONLY\", \"status\": \"PASS_BOUNDED\", \"transcript_sha256\": \"79e0c1e6bfaa3dfa8da79292f7a7971abb934302c0ecaac804de5b33c14acbc1\", \"treatment_sha256\": \"12bc108b0cc409b48939b4392643bc2b56f857151d8a9cfe0e6b1ea727b6757b\", \"visual_accepted\": false}",
+      "artifact": {
+        "id": 15832230188,
+        "name": "h115-flush-native-111",
+        "reported_digest": "sha256:b019f9b9571722cb56fd531e6424feea1351ad4233d65d3137f617e7b7475568",
+        "expired_at_census": false,
+        "size_in_bytes": 3641
+      }
+    }
+  ]
+}

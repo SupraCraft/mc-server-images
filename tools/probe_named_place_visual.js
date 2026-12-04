@@ -463,9 +463,9 @@ async function main () {
 
     // Source-authored fixed views of the work facilities, identical for v2/v3.
     // Positions are feet coordinates; renderer adds its player eye height.
-    views.push(await captureOneFrame(visualSession, '08_workbay_east', [0, 71, -1], [6, 72, -2]))
-    views.push(await captureOneFrame(visualSession, '09_workbay_west', [0, 71, 2], [-6, 72, -3]))
-    views.push(await captureOneFrame(visualSession, '10_workbay_aisle', [0, 71, -4], [0, 72.5, 5]))
+    views.push(await captureOneFrame(visualSession, '08_workbay_east', [0, 70, -1], [6, 71.2, -2]))
+    views.push(await captureOneFrame(visualSession, '09_workbay_west', [0, 70, 2], [-6, 71.2, -3]))
+    views.push(await captureOneFrame(visualSession, '10_workbay_aisle', [0, 70, -4], [0, 71.5, 5]))
 
     const presentation = await capturePresentationSequences(
       visualSession,
