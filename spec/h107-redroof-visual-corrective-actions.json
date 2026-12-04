@@ -1,0 +1,121 @@
+{
+  "schema": "supracraft-h107-visual-correction-ledger/v1",
+  "authority": {
+    "source_issue": "https://github.com/SupraCraft/mc-server-images/issues/36#issuecomment-7400524458",
+    "source_commit": "33cec1ac88ab573c260a30d3cdfe50658e436448",
+    "subject": "redroof_husbandry_hall",
+    "subject_class": "structure_exemplar",
+    "review_type": "direct_pixel_advisory",
+    "stock_client_hil_accepted": false,
+    "private_lantern_story_accepted": false,
+    "design_change_applied": false
+  },
+  "status": "REVISE_PROPOSED_NOT_EXECUTED",
+  "new_realization_required": true,
+  "global_invariants": [
+    "Preserve original frozen Redroof smoke media as historical evidence",
+    "No camera-only evidence can certify walking, gate use, collision or entity circulation",
+    "No stylistic action may rewrite accepted gameplay/source receipts",
+    "Compare matched camera and world-source pins, preserve first RED, require human visual acceptance"
+  ],
+  "actions": [
+    {
+      "id": "V05-threshold-physical-readability",
+      "priority": "P1",
+      "scope": "gameplay-affordance",
+      "evidence": [
+        {
+          "frame": "02_after_walk.jpg",
+          "git_blob": "06175dc1438a062ebaa2e4316125bb5449da44bc"
+        }
+      ],
+      "observed": "Dark wooden threshold appears step-like in the static actual frame; comfort of crossing is not established by pixels",
+      "uncertainty": "Image alone cannot determine collision height or ordinary walking comfort",
+      "corrective_change": "Create threshold with unobstructed ordinary walking entry, clear door opening and a readable entry marker; adjust step only if a real traversal fails",
+      "geometry_proof": "Same-world ordinary actor crosses threshold without teleport, collision bypass or unintended jump",
+      "pixel_proof": "Matched eye-height approach plus inside-threshold before/after frame with unchanged lens and weather",
+      "acceptance": "Mechanical traversability proved independently and human reviewer confirms threshold legibility",
+      "human_signoff_required": true
+    },
+    {
+      "id": "V02-pens-usable-geometry",
+      "priority": "P1",
+      "scope": "gameplay-affordance",
+      "evidence": [
+        {
+          "frame": "03_three_quarter.jpg",
+          "git_blob": "dbeeaac353254650c079de24acdf2d830943ade8"
+        }
+      ],
+      "observed": "Pen-side fence reads visually as dense lattice; long brick side wall lacks purpose cues",
+      "uncertainty": "Fence overlap can be a viewer or camera effect, not proof the authored pens lack clearance",
+      "corrective_change": "Check actual pen geometry; author visible gate, aisle and trough with independently testable pen interior; articulate side wall using compatible structure cues",
+      "geometry_proof": "Ordinary actor and representative animal entity have bounded accessible gate/path/clearance, with coordinates and collision oracle",
+      "pixel_proof": "Matched three-quarter and elevated pen image distinguish open enclosures, aisle and purpose",
+      "acceptance": "Usable real geometry, no fake animal-pen assumption, and separate human review",
+      "human_signoff_required": true
+    },
+    {
+      "id": "V03-interior-functional-cues",
+      "priority": "P1",
+      "scope": "gameplay-affordance",
+      "evidence": [
+        {
+          "frame": "04_interior.jpg",
+          "git_blob": "dd117b118f8622ce0762d1c4285959ffb2cbd60d"
+        },
+        {
+          "frame": "04b_hay_storage.jpg",
+          "git_blob": "bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6"
+        }
+      ],
+      "observed": "Hay is visible but central room appears sparse, wood/brick relatively homogeneous and working-bay cue weak",
+      "uncertainty": "No inventory interactions or actual usable bay locations are known from a still",
+      "corrective_change": "Add purpose-signalling working bays, feed/water locations, light and circulation without compromising existing hay and portal sightline",
+      "geometry_proof": "Walk from entrance through occupied circulation to identified working bay while measuring clearance and access",
+      "pixel_proof": "Matched doorway and ordinary-eye-height interior after image shows visible working bay and hay recognition",
+      "acceptance": "Cues visible at playable camera and bay affordance checked independently",
+      "human_signoff_required": true
+    },
+    {
+      "id": "V01-silhouette-architecture",
+      "priority": "P2",
+      "scope": "presentation",
+      "evidence": [
+        {
+          "frame": "01_approach.jpg",
+          "git_blob": "98c5c7eaf44c760d44dd13cda1f5ba178ba8685c"
+        },
+        {
+          "frame": "03_three_quarter.jpg",
+          "git_blob": "dbeeaac353254650c079de24acdf2d830943ade8"
+        }
+      ],
+      "observed": "Direct roof/door axis reads, but unbroken brick mass and box-like roof/top features weaken distinct hall silhouette",
+      "uncertainty": "Appearance does not establish architectural or cultural correctness",
+      "corrective_change": "Keep approach legibility while designing a coherent ridge/cupola, supports and recessed openings, plus purpose-signalling doorway",
+      "geometry_proof": "Structure remains stable, collision and entrance route remain open across source revision",
+      "pixel_proof": "Matched approach and three-quarter side-by-side before/after silhouette and door readability",
+      "acceptance": "Independent reviewer prefers recognizability and clear entrance without new obstruction",
+      "human_signoff_required": true
+    },
+    {
+      "id": "V04-terrain-context-continuity",
+      "priority": "P2",
+      "scope": "presentation",
+      "evidence": [
+        {
+          "frame": "05_landmark_distance.jpg",
+          "git_blob": "48dee9ac8a91422ca2f4ccef1e891990c903369e"
+        }
+      ],
+      "observed": "Flat terrain and diagnostic swatches dominate distance context; road appears to terminate abruptly",
+      "uncertainty": "Historical fixture is deliberately synthetic; a snapshot cannot prove full adjacent terrain/world continuity",
+      "corrective_change": "Keep diagnostic material swatches in separate fixture, carry a connected ground path and appropriate sparse context into next authorized site",
+      "geometry_proof": "Actual path graph reaches declared surrounding destination and normal player can traverse the connection",
+      "pixel_proof": "Matched distant context view displays integrated terrain/vegetation and visible connected route, without cropping away failures",
+      "acceptance": "Human context comparison and independent path-traversability evidence, retaining original fixture",
+      "human_signoff_required": true
+    }
+  ]
+}
