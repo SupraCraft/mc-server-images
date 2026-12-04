@@ -6,6 +6,7 @@ prove playability or make an aesthetic PASS; flags need review by a human.
 """
 import argparse
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -32,6 +33,19 @@ EXPECTED_DIM=(640,360)
 BASE_VISUAL_RECEIPT_BLOB="f1c9815e8f23c417f846142ce98503a629fa1327"
 CAND_VISUAL_RECEIPT_BLOB="b8d6cdf085c18ed181454c78cb54ab8cd63c03e0"
 VISUAL_RECEIPT_REL=REL/"visual-receipt.json"
+
+# Second, independent comparison; never overwrite the historical H107 cohort.
+CORRECTION_COMMIT="8e3f3018e906e322ecec39d766773875034c511e"
+CORRECTION_RECEIPT_BLOB="81b7b1516263d54bfbc7728e9d09336998516932"
+CORRECTION_FRAMES=(
+ ("01_approach.jpg","98c5c7eaf44c760d44dd13cda1f5ba178ba8685c","ccd3a1d595e5052bf0023b170f24db3c9f72b874","approach"),
+ ("02_after_walk.jpg","5e023c5b6a59ec1350b2b63ac2090a3be7e541ec","de09134509536f246619da27a2776458be7eeb6d","threshold_after_walk"),
+ ("03_three_quarter.jpg","dbeeaac353254650c079de24acdf2d830943ade8","12795204749b1f87e276856a9229515ac0320c27","three_quarter"),
+ ("04_interior.jpg","dd117b118f8622ce0762d1c4285959ffb2cbd60d","41100b8d6f06f8320b7296822f86b6aafee0d195","interior"),
+ ("04b_hay_storage.jpg","bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6","7a4644226452629d4b64cf6b67aec8dc5aa78d57","recognition_cue"),
+ ("05_landmark_distance.jpg","8e048d4dd2265b9324c77876db04754c4407bae9","9442ce97136535843d994c7f75d3555ca7f340c6","landmark_distance"),
+ ("06_terrain_probe.jpg","0b478ad16b9c6511a83da9f7f1e4a1c030485f83","72180e16f9c5b0252943996849bb2d745b8240bf","terrain_context"),
+)
 
 
 def camera_views(root,expected_blob):
@@ -76,15 +90,18 @@ def read_verified(root,filename,expected):
     if not 100 <= p.stat().st_size <= 2_000_000:
         raise ValueError("UNSAFE_IMAGE_BYTE_COUNT:"+filename)
     content=p.read_bytes()
+    if not 100 <= len(content) <= 2_000_000:
+        raise ValueError("UNSAFE_IMAGE_BYTE_COUNT:"+filename)
     if blob_sha1(content)!=expected:
         raise ValueError("IMAGE_GIT_BLOB_MISMATCH:"+filename)
     try:
-        with Image.open(p) as im:
+        # Decode the exact verified bytes, never reopen a replaceable filename.
+        with Image.open(io.BytesIO(content)) as im:
             if im.format!="JPEG":
                 raise ValueError("IMAGE_CODEC_NOT_JPEG:"+filename)
-            im.load()
             if im.size!=EXPECTED_DIM:
                 raise ValueError("FRAME_DIMENSIONS_DIFFER:"+filename)
+            im.load()
             rgb=im.convert("RGB")
     except (OSError,SyntaxError) as exc:
         raise ValueError("UNDECODABLE_IMAGE:"+filename) from exc
@@ -122,14 +139,18 @@ def difference(a,b):
     return round(changed/(a.size[0]*a.size[1]),5)
 
 
-def audit(baseline,candidate):
+def audit(baseline,candidate,*,correction=False):
     if not Path(baseline).is_dir() or not Path(candidate).is_dir():
         raise ValueError("SOURCE_TREES_REQUIRED")
-    base_camera=camera_views(baseline,BASE_VISUAL_RECEIPT_BLOB)
-    new_camera=camera_views(candidate,CAND_VISUAL_RECEIPT_BLOB)
+    base_commit=CANDIDATE_BASE if correction else BASE_COMMIT
+    candidate_commit=CORRECTION_COMMIT if correction else CANDIDATE_BASE
+    base_blob=CAND_VISUAL_RECEIPT_BLOB if correction else BASE_VISUAL_RECEIPT_BLOB
+    candidate_blob=CORRECTION_RECEIPT_BLOB if correction else CAND_VISUAL_RECEIPT_BLOB
+    base_camera=camera_views(baseline,base_blob)
+    new_camera=camera_views(candidate,candidate_blob)
     cases=[]
     hashes=[]
-    for name,old,new,role in FRAMES:
+    for name,old,new,role in (CORRECTION_FRAMES if correction else FRAMES):
         before=read_verified(baseline,name,old)
         after=read_verified(candidate,name,new)
         b=metrics(before)
@@ -153,9 +174,15 @@ def audit(baseline,candidate):
             "frame":name,"role":role,
             "old_git_blob":old,"candidate_git_blob":new,
             "same_media_bytes":old==new,"pixel_delta_fraction":delta,
+            # Legacy camera_matched denotes position only. Never equate it
+            # with a matched optical pose: these receipts omit yaw/pitch/FOV.
             "camera_matched":camera_matched,
+            "camera_match_scope":"POSITION_ONLY",
+            "full_camera_pose_verified":False,
             "camera_displacement_blocks":round(camera_distance,5),
             "camera_change_confounds_pixel_improvement":(not camera_matched),
+            "comparison_limit":("POSITION_CHANGED" if not camera_matched else
+                                "POSITION_MATCH_ONLY_FULL_POSE_UNVERIFIED"),
             "baseline":b,"candidate":a,
             "caveats":caveats,
             "status":("CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON" if not camera_matched else
@@ -173,15 +200,19 @@ def audit(baseline,candidate):
                               "note":"similar global structure; manual camera-coverage check"})
     return {
         "schema":SCHEMA,"status":"SOURCE_PINNED_PIXEL_QA_REVIEW_REQUIRED",
-        "source_baseline_commit":BASE_COMMIT,
-        "candidate_source_commit":CANDIDATE_BASE,
+        "source_baseline_commit":base_commit,
+        "candidate_source_commit":candidate_commit,
+        "comparison":"H106_CORRECTION" if correction else "H107_HISTORICAL",
         "cases":cases,
         "unchanged_blob_count":sum(c["same_media_bytes"] for c in cases),
         "changed_blob_count":sum(not c["same_media_bytes"] for c in cases),
         "similar_view_pairs":dupes,
-        "baseline_camera_receipt_blob":BASE_VISUAL_RECEIPT_BLOB,
-        "candidate_camera_receipt_blob":CAND_VISUAL_RECEIPT_BLOB,
+        "baseline_camera_receipt_blob":base_blob,
+        "candidate_camera_receipt_blob":candidate_blob,
         "unmatched_camera_count":sum(not c["camera_matched"] for c in cases),
+        "full_camera_pose_verified_count":0,
+        "camera_match_scope":"POSITION_ONLY_LEGACY_RECEIPTS",
+        "camera_rotation_fov_lighting_equivalence_verified":False,
         "source_files_authenticated_by_git_blob":True,
         "raw_images_decoded":True,
         "design_changes_verified_as_improvement":False,
@@ -196,9 +227,10 @@ def main():
     p.add_argument("--baseline",required=True)
     p.add_argument("--candidate",required=True)
     p.add_argument("--out",required=True)
+    p.add_argument("--comparison",choices=("historical","h106-correction"),default="historical")
     a=p.parse_args()
     try:
-        result=audit(a.baseline,a.candidate)
+        result=audit(a.baseline,a.candidate,correction=a.comparison=="h106-correction")
     except (ValueError,OSError) as exc:
         result={"schema":SCHEMA,"status":"SOURCE_OR_MEDIA_RED","reason":str(exc)[:500],
                 "stock_client_verified":False,"lantern_story_visual_accepted":False}

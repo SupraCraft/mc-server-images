@@ -98,6 +98,31 @@ class ImageFalsifiers(unittest.TestCase):
         self.assertEqual(m.BASE_VISUAL_RECEIPT_BLOB,"f1c9815e8f23c417f846142ce98503a629fa1327")
         self.assertEqual(m.CAND_VISUAL_RECEIPT_BLOB,"b8d6cdf085c18ed181454c78cb54ab8cd63c03e0")
 
+    def test_correction_cohort_has_frozen_seven_changed_images(self):
+        self.assertEqual(m.CORRECTION_COMMIT,"8e3f3018e906e322ecec39d766773875034c511e")
+        self.assertEqual(m.CORRECTION_RECEIPT_BLOB,"81b7b1516263d54bfbc7728e9d09336998516932")
+        self.assertEqual(len(m.CORRECTION_FRAMES),7)
+        self.assertEqual(sum(a!=b for _,a,b,_ in m.CORRECTION_FRAMES),7)
+
+    def test_verified_jpeg_bytes_are_not_reopened_after_path_replacement(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/m.REL/"fixture.jpg"
+            p.parent.mkdir(parents=True)
+            self.make().save(p,format="JPEG")
+            raw=p.read_bytes()
+            replacement=io.BytesIO()
+            Image.new("RGB",(640,360),"black").save(replacement,format="JPEG")
+            original_read=Path.read_bytes
+            def swap(path):
+                data=original_read(path)
+                if path==p:
+                    path.write_bytes(replacement.getvalue())
+                return data
+            with patch.object(Path,"read_bytes",swap):
+                verified=m.read_verified(d,"fixture.jpg",m.blob_sha1(raw))
+            self.assertGreater(verified.getpixel((0,0))[0],80)
+            self.assertNotEqual(p.read_bytes(),raw)
+
     def test_synthetic_snapshot_stays_review_only(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)/"base"
@@ -114,6 +139,11 @@ class ImageFalsifiers(unittest.TestCase):
                 receipt=m.audit(base,cand)
             self.assertEqual(receipt["unchanged_blob_count"],1)
             self.assertEqual(receipt["changed_blob_count"],0)
+            self.assertTrue(receipt["cases"][0]["camera_matched"])
+            self.assertEqual(receipt["cases"][0]["camera_match_scope"],"POSITION_ONLY")
+            self.assertFalse(receipt["cases"][0]["full_camera_pose_verified"])
+            self.assertEqual(receipt["full_camera_pose_verified_count"],0)
+            self.assertFalse(receipt["camera_rotation_fov_lighting_equivalence_verified"])
             self.assertFalse(receipt["stock_client_verified"])
             self.assertFalse(receipt["design_changes_verified_as_improvement"])
             self.assertFalse(receipt["lantern_story_visual_accepted"])

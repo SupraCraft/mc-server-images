@@ -85,3 +85,60 @@ jobs:
           path: ${{ runner.temp }}/h107-redroof/pixel-qa.json
           retention-days: 3
           if-no-files-found: warn
+
+  corrected-native-capture-pixels:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read exact pre-correction public camera stills
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: SupraCraft/mc-server-images
+          ref: 8469532176e7e83cef30ca80919c51d53651b9f5
+          path: h106-before
+          persist-credentials: false
+      - name: Read actual retained H106 corrected native run stills
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: SupraCraft/mc-server-images
+          ref: 8e3f3018e906e322ecec39d766773875034c511e
+          path: h106-after
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Pin real JPEG decoder
+        run: python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+      - name: Compare original and corrected native captures with pose limitations
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h106-correction"
+          python -B tools/h107_retained_redroof_pixel_delta.py \
+            --comparison h106-correction --baseline h106-before --candidate h106-after \
+            --out "$RUNNER_TEMP/h106-correction/pixel-qa.json"
+          python - "$RUNNER_TEMP/h106-correction/pixel-qa.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert len(r["cases"])==7 and r["changed_blob_count"]==7
+          assert r["unmatched_camera_count"]==2
+          assert r["full_camera_pose_verified_count"]==0
+          cases={v["frame"]:v for v in r["cases"]}
+          assert abs(cases["04_interior.jpg"]["camera_displacement_blocks"]-9)<1e-5
+          assert 0.21 < cases["02_after_walk.jpg"]["camera_displacement_blocks"] < 0.22
+          assert all(not x["full_camera_pose_verified"] for x in r["cases"])
+          assert not r["design_changes_verified_as_improvement"]
+          assert not r["stock_client_verified"] and not r["lantern_story_visual_accepted"]
+          print("Corrected public native capture pixel QA complete; full camera pose NOT VERIFIED")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h108-corrected-native-capture-pixel-qa
+          path: ${{ runner.temp }}/h106-correction/pixel-qa.json
+          retention-days: 3
+          if-no-files-found: warn
