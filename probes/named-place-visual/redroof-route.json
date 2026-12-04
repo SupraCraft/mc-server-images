@@ -50,9 +50,14 @@
       "position": [
         0,
         70.1,
-        5
+        -4
       ],
-      "role": "interior"
+      "role": "interior",
+      "target": [
+        0,
+        71.8,
+        5
+      ]
     },
     {
       "id": "hay_storage",

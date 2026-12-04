@@ -393,10 +393,9 @@ async function main () {
       visualSession, '03_three_quarter', [16, 75, 16], [0, 76, 0]
     ))
     views.push(await captureOneFrame(
-      // Put the viewer just inside the south doorway and look down the central
-      // aisle at eye level. This exposes use-space depth without the previous
-      // steep upward composition.
-      visualSession, '04_interior', [0, 70.1, 5], [0, 72, -3]
+      // Reverse the interior sightline: inspect both hay bays and the actual
+      // access threshold from inside rather than an empty back-wall shot.
+      visualSession, '04_interior', [0, 70.1, -4], [0, 71.8, 5]
     ))
     views.push(await captureOneFrame(
       // Recognition-cue detail: from the threshold, turn across the working

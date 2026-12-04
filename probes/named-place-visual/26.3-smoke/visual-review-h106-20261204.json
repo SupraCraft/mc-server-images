@@ -1,0 +1,232 @@
+{
+  "schema": "supracraft.visual-critique/v0.1",
+  "review_id": "h106-redroof-still-critique-20261204",
+  "reviewer_class": "multimodal_reasoning_advisory",
+  "reviewed_commit": "8469532176e7e83cef30ca80919c51d53651b9f5",
+  "subject_class": "structure_exemplar",
+  "subject_id": "redroof_husbandry_hall",
+  "authority": "advisory_only",
+  "overall": "REVISE_FOR_GAMEPLAY_AND_ART_DIRECTION",
+  "scope": "Seven actual retained JPEGs inspected; no fresh video decode, native human playthrough, world-state authentication or model qualification.",
+  "frames": [
+    {
+      "view": "01_approach",
+      "git_blob": "98c5c7eaf44c760d44dd13cda1f5ba178ba8685c",
+      "observation": "Clear central path and red roof, but boxlike silhouette and opaque chimney-like cupola."
+    },
+    {
+      "view": "02_after_walk",
+      "git_blob": "5e023c5b6a59ec1350b2b63ac2090a3be7e541ec",
+      "observation": "Doorway centered; full-block threshold step interrupts visual continuity. No actual doorway crossing established."
+    },
+    {
+      "view": "03_three_quarter",
+      "git_blob": "dbeeaac353254650c079de24acdf2d830943ade8",
+      "observation": "Two-axis taper reads as hipped/pyramidal roof, not specified gable; visible pen is a solid fence grid, not a usable enclosure."
+    },
+    {
+      "view": "04_interior",
+      "git_blob": "dd117b118f8622ce0762d1c4285959ffb2cbd60d",
+      "observation": "Empty brick room, near-symmetrical floor/ceiling, no readable working zones or storage from this direction."
+    },
+    {
+      "view": "04b_hay_storage",
+      "git_blob": "bda5b6296207e8bfae2b8eabdef0e2e34a8ae1f6",
+      "observation": "Hay stack recognizable, but no visible loft or feed workflow; one closeup cannot prove hay-loft cue."
+    },
+    {
+      "view": "05_landmark_distance",
+      "git_blob": "8e048d4dd2265b9324c77876db04754c4407bae9",
+      "observation": "Readable silhouette and both side grids, but uniform test terrain and diagnostic material swatches are not a believable site."
+    },
+    {
+      "view": "06_terrain_probe",
+      "git_blob": "0b478ad16b9c6511a83da9f7f1e4a1c030485f83",
+      "observation": "Grass and test material swatches rendered; diagnostic overhead view, not landscape/context acceptance."
+    }
+  ],
+  "corrective_actions": [
+    {
+      "id": "A",
+      "source": "tools/probe_named_place_visual_26_3.py",
+      "change": "True longitudinal gable ridge; perimeter-only pens with gates; flush threshold/aisle and grounded hay blocks; verify fourteen exact block conditions on official server.",
+      "state": "SOURCE_CANDIDATE_NATIVE_REP_REQUIRED"
+    },
+    {
+      "id": "B",
+      "source": "tools/probe_named_place_visual.js + probes/named-place-visual/redroof-route.json",
+      "change": "Reverse interior camera toward both hay bays and access threshold; align authored route data.",
+      "state": "SOURCE_CANDIDATE_NEW_IMAGE_REVIEW_REQUIRED"
+    },
+    {
+      "id": "C",
+      "change": "Future authored exemplar: cupola glazing/silhouette, material variation, working feed/storage/animal circulation, site/terrain integration; inspect route and player actual usability separately.",
+      "state": "ROADMAP_NOT_REQUIRED_FOR_SMOKE"
+    }
+  ],
+  "static_source_controls": {
+    "method": "Ordered fill/setblock point evaluation; no Minecraft runtime or raster inference",
+    "baseline_failures": 10,
+    "candidate_passes": 14,
+    "total": 14,
+    "results": [
+      {
+        "id": "ridge_west",
+        "position": [
+          -10,
+          85,
+          0
+        ],
+        "expected": "red_terracotta",
+        "before": "air",
+        "candidate": "red_terracotta"
+      },
+      {
+        "id": "ridge_east",
+        "position": [
+          10,
+          85,
+          0
+        ],
+        "expected": "red_terracotta",
+        "before": "air",
+        "candidate": "red_terracotta"
+      },
+      {
+        "id": "ridge_side_void",
+        "position": [
+          0,
+          85,
+          4
+        ],
+        "expected": "air",
+        "before": "air",
+        "candidate": "air"
+      },
+      {
+        "id": "west_pen_interior",
+        "position": [
+          -12,
+          70,
+          0
+        ],
+        "expected": "air",
+        "before": "oak_fence",
+        "candidate": "air"
+      },
+      {
+        "id": "east_pen_interior",
+        "position": [
+          12,
+          70,
+          0
+        ],
+        "expected": "air",
+        "before": "oak_fence",
+        "candidate": "air"
+      },
+      {
+        "id": "west_gate",
+        "position": [
+          -12,
+          70,
+          5
+        ],
+        "expected": "oak_fence_gate",
+        "before": "oak_fence",
+        "candidate": "oak_fence_gate"
+      },
+      {
+        "id": "east_gate",
+        "position": [
+          12,
+          70,
+          5
+        ],
+        "expected": "oak_fence_gate",
+        "before": "oak_fence",
+        "candidate": "oak_fence_gate"
+      },
+      {
+        "id": "west_perimeter",
+        "position": [
+          -14,
+          70,
+          0
+        ],
+        "expected": "oak_fence",
+        "before": "oak_fence",
+        "candidate": "oak_fence"
+      },
+      {
+        "id": "east_perimeter",
+        "position": [
+          14,
+          70,
+          0
+        ],
+        "expected": "oak_fence",
+        "before": "oak_fence",
+        "candidate": "oak_fence"
+      },
+      {
+        "id": "flush_threshold",
+        "position": [
+          0,
+          69,
+          6
+        ],
+        "expected": "dark_oak_planks",
+        "before": "grass_block",
+        "candidate": "dark_oak_planks"
+      },
+      {
+        "id": "clear_aisle",
+        "position": [
+          0,
+          70,
+          5
+        ],
+        "expected": "air",
+        "before": "dark_oak_planks",
+        "candidate": "air"
+      },
+      {
+        "id": "left_hay_supported",
+        "position": [
+          -5,
+          70,
+          4
+        ],
+        "expected": "hay_block",
+        "before": "dark_oak_planks",
+        "candidate": "hay_block"
+      },
+      {
+        "id": "right_hay_supported",
+        "position": [
+          5,
+          70,
+          4
+        ],
+        "expected": "hay_block",
+        "before": "dark_oak_planks",
+        "candidate": "hay_block"
+      },
+      {
+        "id": "cupola_lantern",
+        "position": [
+          0,
+          88,
+          0
+        ],
+        "expected": "lantern",
+        "before": "lantern",
+        "candidate": "lantern"
+      }
+    ]
+  },
+  "stock_client_verified": false,
+  "model_qualified": false,
+  "release_accepted": false
+}

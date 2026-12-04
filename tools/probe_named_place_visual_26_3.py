@@ -114,25 +114,40 @@ def build_barn_fixture(server: subprocess.Popen[str]) -> None:
         "fill -2 70 6 2 74 6 minecraft:air",
         "fill -2 70 -6 2 74 -6 minecraft:air",
         # dark timber floor / loft
-        "fill -7 70 -5 7 70 5 minecraft:dark_oak_planks",
+        # Flush floor and thresholds keep the approach readable at ground level.
+        "fill -7 70 -5 7 70 5 minecraft:air",
+        "fill -7 69 -5 7 69 5 minecraft:dark_oak_planks",
+        "fill -2 69 6 2 69 6 minecraft:dark_oak_planks",
+        "fill -2 69 -6 2 69 -6 minecraft:dark_oak_planks",
         "fill -7 75 -5 7 75 5 minecraft:spruce_planks",
-        # red stepped gable roof
+        # Red stepped gable roof: constant longitudinal ridge along X;
+        # taper Z only. The previous two-axis taper was a hipped roof.
         "fill -10 77 -8 10 77 8 minecraft:red_terracotta",
-        "fill -9 78 -7 9 78 7 minecraft:red_terracotta",
-        "fill -8 79 -6 8 79 6 minecraft:red_terracotta",
-        "fill -7 80 -5 7 80 5 minecraft:red_terracotta",
-        "fill -6 81 -4 6 81 4 minecraft:red_terracotta",
-        "fill -5 82 -3 5 82 3 minecraft:red_terracotta",
-        "fill -4 83 -2 4 83 2 minecraft:red_terracotta",
-        "fill -3 84 -1 3 84 1 minecraft:red_terracotta",
+        "fill -10 78 -7 10 78 7 minecraft:red_terracotta",
+        "fill -10 79 -6 10 79 6 minecraft:red_terracotta",
+        "fill -10 80 -5 10 80 5 minecraft:red_terracotta",
+        "fill -10 81 -4 10 81 4 minecraft:red_terracotta",
+        "fill -10 82 -3 10 82 3 minecraft:red_terracotta",
+        "fill -10 83 -2 10 83 2 minecraft:red_terracotta",
+        "fill -10 84 -1 10 84 1 minecraft:red_terracotta",
+        "fill -10 85 0 10 85 0 minecraft:red_terracotta",
         # cupola
         "fill -2 84 -2 2 87 2 minecraft:dark_oak_planks hollow",
         "setblock 0 88 0 minecraft:lantern",
         # pens and hay recognition cues
-        "fill -14 70 -5 -10 70 5 minecraft:oak_fence",
-        "fill 10 70 -5 14 70 5 minecraft:oak_fence",
-        "fill -6 71 3 -4 73 5 minecraft:hay_block",
-        "fill 4 71 3 6 73 5 minecraft:hay_block",
+        # Perimeter pens, not solid fence grids. Keep interior walkable.
+        "fill -14 70 -5 -10 70 -5 minecraft:oak_fence",
+        "fill -14 70 5 -10 70 5 minecraft:oak_fence",
+        "fill -14 70 -5 -14 70 5 minecraft:oak_fence",
+        "fill -10 70 -5 -10 70 5 minecraft:oak_fence",
+        "setblock -12 70 5 minecraft:oak_fence_gate[facing=south]",
+        "fill 10 70 -5 14 70 -5 minecraft:oak_fence",
+        "fill 10 70 5 14 70 5 minecraft:oak_fence",
+        "fill 10 70 -5 10 70 5 minecraft:oak_fence",
+        "fill 14 70 -5 14 70 5 minecraft:oak_fence",
+        "setblock 12 70 5 minecraft:oak_fence_gate[facing=south]",
+        "fill -6 70 3 -4 72 5 minecraft:hay_block",
+        "fill 4 70 3 6 72 5 minecraft:hay_block",
         # approach path
         "fill -2 69 7 2 69 24 minecraft:dirt_path",
         # bounded terrain-render diagnostic swatches, outside the authored route.
@@ -246,7 +261,27 @@ def main() -> int:
                         + bot_stdout[-5000:]
                     )
 
-                send(server, "execute if block 0 88 0 minecraft:lantern run say SUPRACRAFT_VISUAL_FIXTURE_OK")
+                # Independently require the actual corrected geometry on the
+                # official server, not just the cupola lantern or a saved image.
+                send(
+                    server,
+                    "execute "
+                    "if block -10 85 0 minecraft:red_terracotta "
+                    "if block 10 85 0 minecraft:red_terracotta "
+                    "if block 0 85 4 minecraft:air "
+                    "if block -12 70 0 minecraft:air "
+                    "if block 12 70 0 minecraft:air "
+                    "if block -12 70 5 minecraft:oak_fence_gate "
+                    "if block 12 70 5 minecraft:oak_fence_gate "
+                    "if block -14 70 0 minecraft:oak_fence "
+                    "if block 14 70 0 minecraft:oak_fence "
+                    "if block 0 69 6 minecraft:dark_oak_planks "
+                    "if block 0 70 5 minecraft:air "
+                    "if block -5 70 4 minecraft:hay_block "
+                    "if block 5 70 4 minecraft:hay_block "
+                    "if block 0 88 0 minecraft:lantern "
+                    "run say SUPRACRAFT_VISUAL_FIXTURE_OK",
+                )
                 time.sleep(1)
                 send(server, "save-all flush")
                 time.sleep(1)
