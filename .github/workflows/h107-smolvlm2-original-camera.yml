@@ -39,7 +39,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0+cpu'
+          # H107 first infra RED 47262850493: SmolVLMVideoProcessor requires torchvision.
+          # Match tested torch2.6 / torchvision0.21 CPU ABI; no GPU or paid endpoint.
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0+cpu' 'torchvision==0.21.0+cpu'
           python -m pip install --disable-pip-version-check \
             'transformers==4.53.3' 'Pillow==11.3.0' 'accelerate==1.10.1' \
             'sentencepiece==0.2.1' 'safetensors==0.5.3' 'num2words==0.5.14'
