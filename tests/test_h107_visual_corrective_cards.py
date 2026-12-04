@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import hashlib
+import json
 
 ROOT=Path(__file__).resolve().parents[1]
 MFILE=ROOT/"tools/h107_admit_visual_corrections.py"
@@ -75,6 +77,24 @@ class CriticismSourceContracts(unittest.TestCase):
 
     def test_git_blob_integrity_is_byte_sensitive(self):
         self.assertNotEqual(m.source_blob(b"JPEG original"),m.source_blob(b"JPEG copy"))
+
+
+class FrozenRealVisualActionEvidenceTests(unittest.TestCase):
+    def test_actual_h106_camera_sources_five_cards_immutable(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h107/redroof-first-source-linked-correction-cards.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),"491d6a70b651165ad90c39ab7b93bbfa4154fe40")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"FIVE_EVIDENCE_LINKED_REVISE_CARDS_NO_PROMOTION")
+        self.assertTrue(r["actual_source_image_blobs_verified"])
+        self.assertEqual(r["corrective_action_count"],5)
+        self.assertEqual(r["source_image_count"],6)
+        self.assertEqual(len(r["cards"]),5)
+        self.assertTrue(all(c["human_signoff_required"] for c in r["cards"]))
+        self.assertTrue(all(c["source_observation_is_not_geometry_proof"] for c in r["cards"]))
+        self.assertFalse(r["visual_design_revised"])
+        self.assertFalse(r["stock_client_verified"])
+        self.assertFalse(r["private_lantern_story_accepted"])
 
 
 if __name__=="__main__":
