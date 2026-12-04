@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/h107_retained_redroof_pixel_delta.py'
       - 'tests/test_h107_retained_pixel_qa.py'
+      - 'evidence/h107/redroof-first-real-pixel-delta.json'
+      - 'evidence/h107/redroof-camera-confound-source-verified.json'
       - '.github/workflows/h107-retained-pixel-qa.yml'
   workflow_dispatch:
 permissions:
