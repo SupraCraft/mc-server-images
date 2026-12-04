@@ -15,7 +15,7 @@ from h108_redroof_v2_candidate import commands
 from probe_named_place_visual_26_3 import build_barn_fixture,write_server_config,wait_server,send,PORT
 from smoke_vanilla_runtime import download_verified_server
 
-BOT="SupraCraftWorkbay"
+BOT="SupraCraftBay"
 CELLS=("000","111")
 
 
@@ -113,6 +113,10 @@ def run(cell,evidence,out):
         receipt["status"]="PASS_BOUNDED_ORDINARY_PLAYER_WORKBAY_TRANSFER"
     except Exception as exc:
         receipt.update(status="FIRST_RED",error=f"{type(exc).__name__}: {exc}")
+        if (out/"bot.log").is_file():
+            receipt["bot_log_tail"]=(out/"bot.log").read_text(encoding="utf-8",errors="replace")[-3000:]
+        if (out/"client.json").is_file():
+            receipt["client_result_tail"]=(out/"client.json").read_text(encoding="utf-8",errors="replace")[-3000:]
         raise
     finally:
         if log.exists():receipt["transcript_sha256"]=hashlib.sha256(log.read_bytes()).hexdigest()
