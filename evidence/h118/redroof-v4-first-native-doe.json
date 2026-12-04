@@ -1,0 +1,154 @@
+{
+  "schema": "supracraft-h118-first-actual-native-doe-snapshot/v1",
+  "source_run_id": 47433556789,
+  "source_head": "ac67d3556118399a8adbde79edd9c245483b8b8c",
+  "original_stdout_source": "two actual public standard GHA native job logs",
+  "status": "ORIGINAL_2X2_NATIVE_CELLS_ACCEPTED_BOUNDED",
+  "cells": [
+    {
+      "animal_clearance_accepted": false,
+      "cell": "00",
+      "factor_levels": {
+        "compact_hay": 0,
+        "working_zone_partition": 0
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "b580549f671711560de1c2b864b3ef4a5c31662ca03a0dddc31251deafbd6c64",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145392822606
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "01",
+      "factor_levels": {
+        "compact_hay": 0,
+        "working_zone_partition": 1
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "8e55b3a5abf98ff13f51b383ac261660784e0d6364e5ecbbe1792b38a03727b0",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "1aab11efe94ee78457f552b2c2d1389d17e44bbd9dfe74ccb6ef392387d079ad",
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145392822606
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "10",
+      "factor_levels": {
+        "compact_hay": 1,
+        "working_zone_partition": 0
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "6a74eaec9b4a3c2ed09a9c0a38adb59b5f05fa97aed7a15d7a1050fda2388eda",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "30ece147e46469d5fb730e15c9a96d34a9984632c5945ce912859efb64eb8781",
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145392822562
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "11",
+      "factor_levels": {
+        "compact_hay": 1,
+        "working_zone_partition": 1
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "4a4924b291688064c22060dde450e122fc63c819bec158a98f2944b50a664483",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "d3c2b8e3ffbbbcfc49ac00d6d5352c1c60cab42d3c2012091ef862a1238284db",
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145392822562
+    }
+  ],
+  "actual_player_use": false,
+  "actual_visual_quality": false,
+  "animal_pathing": false,
+  "stock_client_verified": false,
+  "private_lantern_accepted": false
+}
