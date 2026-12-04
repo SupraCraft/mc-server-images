@@ -25,9 +25,9 @@ jobs:
       - run: python3 -B -m unittest discover -s tests -p 'test_h118_official_barrel_pcm.py' -v
 
   official-source-waveform-first:
-    # First actual official bytes only. Once frozen, make future network/decode
-    # reps manual-only; source-only PR tests stay cheap.
-    if: github.event.repository.private == false
+    # First actual official source-decode result GHA 47433308942 preserved.
+    # No repeated copyrighted asset network/decode on ordinary PR updates.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     steps:
