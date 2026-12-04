@@ -4,6 +4,8 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
+import hashlib
+import json
 from unittest.mock import patch
 from PIL import Image, ImageDraw
 
@@ -87,6 +89,25 @@ class ImageFalsifiers(unittest.TestCase):
             self.assertFalse(receipt["stock_client_verified"])
             self.assertFalse(receipt["design_changes_verified_as_improvement"])
             self.assertFalse(receipt["lantern_story_visual_accepted"])
+
+
+class FrozenRealPixelEvidenceTests(unittest.TestCase):
+    def test_actual_redroof_pixel_receipt_immutable(self):
+        raw=(Path(__file__).resolve().parents[1]/"evidence/h107/redroof-first-real-pixel-delta.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),"0e7cd674e0fbd9438142870dc8b827e7fb1a3e4b")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"SOURCE_PINNED_PIXEL_QA_REVIEW_REQUIRED")
+        self.assertEqual(len(r["cases"]),7)
+        self.assertEqual(r["changed_blob_count"],3)
+        self.assertEqual(r["unchanged_blob_count"],4)
+        after={x["frame"]:x for x in r["cases"]}
+        self.assertGreater(after["02_after_walk.jpg"]["pixel_delta_fraction"],0.70)
+        self.assertLess(after["05_landmark_distance.jpg"]["pixel_delta_fraction"],0.01)
+        self.assertLess(after["06_terrain_probe.jpg"]["pixel_delta_fraction"],0.01)
+        self.assertFalse(r["design_changes_verified_as_improvement"])
+        self.assertFalse(r["stock_client_verified"])
+        self.assertFalse(r["lantern_story_visual_accepted"])
 
 
 if __name__=="__main__":
