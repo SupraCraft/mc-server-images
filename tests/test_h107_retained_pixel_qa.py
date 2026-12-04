@@ -71,6 +71,33 @@ class ImageFalsifiers(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"UNDECODABLE_IMAGE"):
                 m.read_verified(d,"fixture.jpg",m.blob_sha1(p.read_bytes()))
 
+    def test_camera_displacement_invalidates_pixel_improvement(self):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"base"
+            cand=Path(d)/"cand"
+            pb=base/m.REL/"fixture.jpg"
+            pc=cand/m.REL/"fixture.jpg"
+            pb.parent.mkdir(parents=True)
+            pc.parent.mkdir(parents=True)
+            self.make().save(pb,format="JPEG",quality=90)
+            pc.write_bytes(pb.read_bytes())
+            dig=m.blob_sha1(pb.read_bytes())
+            with patch.object(m,"FRAMES",(("fixture.jpg",dig,dig,"approach"),)), \
+                 patch.object(m,"camera_views",side_effect=[
+                     {"fixture":[0.0,70.0,12.85]},{"fixture":[0.002,70.0,13.066]}
+                 ]):
+                receipt=m.audit(base,cand)
+            item=receipt["cases"][0]
+            self.assertFalse(item["camera_matched"])
+            self.assertEqual(receipt["unmatched_camera_count"],1)
+            self.assertAlmostEqual(item["camera_displacement_blocks"],0.21601,places=4)
+            self.assertEqual(item["status"],"CAMERA_MOVED_NO_VALID_BEFORE_AFTER_DESIGN_COMPARISON")
+            self.assertFalse(receipt["design_changes_verified_as_improvement"])
+
+    def test_visual_camera_receipt_source_pins_frozen(self):
+        self.assertEqual(m.BASE_VISUAL_RECEIPT_BLOB,"f1c9815e8f23c417f846142ce98503a629fa1327")
+        self.assertEqual(m.CAND_VISUAL_RECEIPT_BLOB,"b8d6cdf085c18ed181454c78cb54ab8cd63c03e0")
+
     def test_synthetic_snapshot_stays_review_only(self):
         with tempfile.TemporaryDirectory() as d:
             base=Path(d)/"base"
@@ -82,7 +109,8 @@ class ImageFalsifiers(unittest.TestCase):
             self.make().save(pb,format="JPEG",quality=90)
             pc.write_bytes(pb.read_bytes())
             dig=m.blob_sha1(pb.read_bytes())
-            with patch.object(m,"FRAMES",(("fixture.jpg",dig,dig,"approach"),)):
+            with patch.object(m,"FRAMES",(("fixture.jpg",dig,dig,"approach"),)), \
+                 patch.object(m,"camera_views",return_value={"fixture":[0.0,0.0,0.0]}):
                 receipt=m.audit(base,cand)
             self.assertEqual(receipt["unchanged_blob_count"],1)
             self.assertEqual(receipt["changed_blob_count"],0)
