@@ -1,0 +1,71 @@
+name: H107 original Redroof screenshots independent SmolVLM2 interview (public CPU)
+on:
+  pull_request:
+    paths:
+      - 'tools/h107_smolvlm2_real_redroof_interview.py'
+      - 'tests/test_h107_smolvlm2_interview_contract.py'
+      - 'evidence/h107/redroof-smolvlm2-first-real-image-interview.json'
+      - '.github/workflows/h107-smolvlm2-original-camera.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h107-native-visual-model-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  frozen-visual-task-contract:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate exact model and source pins, negative anti-hallucination task
+        run: python3 -B -m unittest discover -s tests -p 'test_h107_smolvlm2_interview_contract.py' -v
+
+  first-real-image-model-interview:
+    # First actual Redroof model output preserved at GHA 47263020233.
+    # No routine 1GB CPU model download/inference on housekeeping commits.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU-only nonpaid model environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          # H107 first infra RED 47262850493: SmolVLMVideoProcessor requires torchvision.
+          # Match tested torch2.6 / torchvision0.21 CPU ABI; no GPU or paid endpoint.
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu 'torch==2.6.0+cpu' 'torchvision==0.21.0+cpu'
+          python -m pip install --disable-pip-version-check \
+            'transformers==4.53.3' 'Pillow==11.3.0' 'accelerate==1.10.1' \
+            'sentencepiece==0.2.1' 'safetensors==0.5.3' 'num2words==0.5.14'
+      - name: First fixed original-Redroof-pixel CPU VLM model output
+        shell: bash
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          HF_HUB_DISABLE_XET: '1'
+          HF_HUB_ETAG_TIMEOUT: '10'
+          HF_HUB_DOWNLOAD_TIMEOUT: '90'
+          TOKENIZERS_PARALLELISM: 'false'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/h107-real-visual-model"
+          python -B tools/h107_smolvlm2_real_redroof_interview.py \
+            --out "$RUNNER_TEMP/h107-real-visual-model/first-rep.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h107-real-redroof-smolvlm2-first-frozen-advisory
+          path: ${{ runner.temp }}/h107-real-visual-model/first-rep.json
+          retention-days: 3
+          if-no-files-found: warn
