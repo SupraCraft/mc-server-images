@@ -72,8 +72,9 @@ def run(variant,evidence,out):
         raise ValueError("H118_NO_ACTUAL_GROUNDED_THRESHOLD_CLIENT_PROOF")
     names=receipt.get("workbay_native_checks",[])
     required={"h118_"+x for x in h118.checks_v4(variant)}
-    if not required.issubset(names) or len(names)!=len(set(names)):
-        raise ValueError("H118_NATIVE_V4_INDEPENDENT_PREDICATES_MISSING")
+    original_required=set(original_checks("111"))
+    if not required.issubset(names) or not original_required.issubset(names) or len(names)!=(len(required)+len(original_required)) or len(names)!=len(set(names)):
+        raise ValueError("H118_NATIVE_V4_AND_ORIGINAL_V3_PREDICATES_MISSING")
     if not receipt.get("views"):
         raise ValueError("H118_NO_REAL_RENDERED_JPEG_FRAMES")
     receipt.update({
@@ -84,6 +85,7 @@ def run(variant,evidence,out):
             json.dumps(h118.treatment_v4(variant),separators=(",",":")).encode()
         ).hexdigest(),
         "h118_overlay_checked_official_groups":sorted(required),
+        "h118_original_v3_post_overlay_groups":sorted(original_required),
         "h118_v4_native_predicates_executed":True,
         "h118_original_viewer_code_reused":True,
         "h118_new_world_not_historical_v3":True,
