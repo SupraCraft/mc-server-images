@@ -95,7 +95,15 @@
       "min": 10,
       "max": 13
     },
-    "capture_fps": 12
+    "capture_fps": 12,
+    "threshold_extension": {
+      "start": "actual approach endpoint outside z=7",
+      "end": "inside south doorway z=1..4, |x|<=1.5",
+      "max_y_delta": 0.5,
+      "server_position_witness": "SUPRACRAFT_REDROOF_THRESHOLD_OK",
+      "authority": "grounded_threshold_evidence",
+      "presentation_only": false
+    }
   },
   "presentation_standard": {
     "schema": "supracraft.realestate-walkthrough/v0.1",

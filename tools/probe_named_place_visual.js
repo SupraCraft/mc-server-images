@@ -16,12 +16,14 @@ const host = process.env.MC_HOST || '127.0.0.1'
 const port = Number(process.env.MC_PORT || '25571')
 const username = process.env.MC_USER || 'SupraCraftVisual'
 const readyFile = process.env.BOT_READY_FILE
-const opReadyFile = process.env.OP_READY_FILE
+const setupReadyFile = process.env.SETUP_READY_FILE
+const thresholdReadyFile = process.env.THRESHOLD_READY_FILE
+const thresholdVerifiedFile = process.env.THRESHOLD_VERIFIED_FILE
 const outputDir = process.env.VISUAL_OUTPUT_DIR
 const resultFile = process.env.VISUAL_RESULT_FILE
 const routeFile = process.env.VISUAL_ROUTE_FILE
 
-if (!readyFile || !opReadyFile || !outputDir || !resultFile || !routeFile) {
+if (!readyFile || !setupReadyFile || !thresholdReadyFile || !thresholdVerifiedFile || !outputDir || !resultFile || !routeFile) {
   throw new Error('required visual-probe environment is missing')
 }
 
@@ -54,13 +56,6 @@ const bot = mineflayer.createBot({
 function pos () {
   const p = bot.entity.position
   return [Number(p.x.toFixed(3)), Number(p.y.toFixed(3)), Number(p.z.toFixed(3))]
-}
-
-async function teleportAndLook (xyz, target) {
-  bot.chat('/tp @s ' + xyz.join(' '))
-  await sleep(900)
-  await bot.lookAt(new Vec3(target[0], target[1], target[2]), true)
-  await sleep(500)
 }
 
 async function createVisualSession () {
@@ -220,6 +215,45 @@ async function captureGroundedProofWalk (session, durationMs, fps) {
   return frames
 }
 
+async function captureGroundedThreshold (session) {
+  const start = pos()
+  if (start[2] <= 7 || Math.abs(start[0]) > 1.5) {
+    throw new Error('threshold treatment must start outside the south doorway')
+  }
+  await syncVisualSession(session)
+  await bot.lookAt(new Vec3(0.5, bot.entity.position.y + 1.62, 2.5), true)
+  const frames = []
+  const started = Date.now()
+  const deadline = started + 6000
+  bot.clearControlStates()
+  stage('threshold:start')
+  try {
+    bot.setControlState('forward', true)
+    while (Date.now() < deadline && bot.entity.position.z > 3.8) {
+      frames.push(await writeSequenceFrame(session, 'threshold-walk-frames', frames.length, null, null, true))
+      await sleep(83)
+    }
+  } finally {
+    bot.clearControlStates()
+  }
+  await sleep(300)
+  const end = pos()
+  const passed = end[2] >= 1 && end[2] <= 4 && Math.abs(end[0]) <= 1.5 &&
+    Math.abs(end[1] - start[1]) <= 0.5 && bot.entity.onGround === true && frames.length >= 10
+  if (!passed) throw new Error('grounded threshold crossing failed: ' + JSON.stringify({ start, end, frames: frames.length, grounded: bot.entity.onGround }))
+  // The controller observes a live server-side survival-player position
+  // before this client quits. It cannot manufacture a movement success.
+  fs.writeFileSync(thresholdReadyFile, JSON.stringify({ start, end }) + '\n')
+  await waitFile(thresholdVerifiedFile, 20000)
+  stage('threshold:verified')
+  return {
+    start, end, frames: frames.length, capture_fps: 12,
+    passed, grounded: true, server_position_witness: true,
+    movement: 'forward_only_no_jump_no_teleport_after_setup',
+    authority: 'grounded_threshold_evidence'
+  }
+}
+
 async function captureShot (session, shot, dirName, startIndex) {
   let frameIndex = startIndex
   const frameCount = Number(shot.frames)
@@ -361,8 +395,8 @@ async function main () {
 
   stage('spawn:ready')
   fs.writeFileSync(readyFile, JSON.stringify({ spawned: true, position: pos() }) + '\n')
-  await waitFile(opReadyFile, 30000)
-  stage('op:ready')
+  await waitFile(setupReadyFile, 30000)
+  stage('setup:ready')
 
   const views = []
   let visualSession
@@ -370,9 +404,11 @@ async function main () {
   try {
     // The approach is a real grounded traversal rep, not a creative-flight
     // displacement. The presentation plane is at y=69, so feet belong at y=70.
-    bot.chat('/gamemode survival @s')
+    // Console positions a non-operator once, before either measured walk.
+    // After setup the client uses only normal movement and look controls.
+    await sleep(900)
+    await bot.lookAt(new Vec3(0, 74, 0), true)
     await sleep(500)
-    await teleportAndLook([0, 70, 24], [0, 74, 0])
     visualSession = await createVisualSession()
     views.push(await captureOneFrame(visualSession, '01_approach'))
 
@@ -415,6 +451,9 @@ async function main () {
       visualRoute.presentation_standard
     )
 
+    const threshold = await captureGroundedThreshold(visualSession)
+    views.push(await captureOneFrame(visualSession, '07_grounded_inside'))
+
     const dx = walkEnd[0] - walkStart[0]
     const dy = walkEnd[1] - walkStart[1]
     const dz = walkEnd[2] - walkStart[2]
@@ -451,10 +490,12 @@ async function main () {
         proof_walk_fps: proofWalkFps,
         authority: 'grounded_traversal_evidence'
       },
+      threshold,
       presentation: {
         ...presentation,
         expected_artifacts: {
           proof_walk_mp4: 'redroof-proof-walk.mp4',
+          threshold_walk_mp4: 'redroof-threshold-walk.mp4',
           compatibility_alias_mp4: 'redroof-walkthrough.mp4',
           realestate_mp4: 'redroof-realestate-walkthrough.mp4',
           loop_gif: 'redroof-realestate-loop.gif'

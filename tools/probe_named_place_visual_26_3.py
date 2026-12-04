@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -29,6 +30,7 @@ def write_server_config(root: Path) -> None:
     (root / "server.properties").write_text(
         "\n".join(
             [
+                "server-ip=127.0.0.1",
                 "online-mode=false",
                 "white-list=false",
                 "enforce-whitelist=false",
@@ -36,7 +38,7 @@ def write_server_config(root: Path) -> None:
                 "view-distance=6",
                 "simulation-distance=4",
                 "spawn-protection=0",
-                "max-players=4",
+                "max-players=1",
                 "enable-rcon=false",
                 "enable-query=false",
                 "generate-structures=false",
@@ -87,6 +89,37 @@ def wait_file(path: Path, process: subprocess.Popen[str], timeout: int) -> None:
             raise RuntimeError(f"worker exited before {path.name}: {process.returncode}; {out!r}")
         time.sleep(0.2)
     raise RuntimeError(f"timeout waiting for {path.name}")
+
+
+def marker_present(log_text: str, marker: str) -> bool:
+    prefix = r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: \[Not Secure\] \[Server\] "
+    return any(re.fullmatch(prefix + re.escape(marker), line) for line in log_text.splitlines())
+
+
+def verify_threshold(receipt: dict[str, Any]) -> None:
+    threshold = receipt.get("threshold", {})
+    start, end = threshold.get("start"), threshold.get("end")
+    if not all(isinstance(p, list) and len(p) == 3 and
+               all(type(v) in (float, int) and -1000 < v < 1000 for v in p)
+               for p in (start, end)):
+        raise ValueError("invalid threshold coordinates")
+    if not (threshold.get("passed") is True and threshold.get("grounded") is True and
+            threshold.get("server_position_witness") is True and
+            threshold.get("movement") == "forward_only_no_jump_no_teleport_after_setup" and
+            threshold.get("authority") == "grounded_threshold_evidence" and
+            type(threshold.get("frames")) is int and threshold["frames"] >= 10 and
+            start[2] > 7 and abs(start[0]) <= 1.5 and 1 <= end[2] <= 4 and
+            abs(end[0]) <= 1.5 and abs(end[1] - start[1]) <= 0.5):
+        raise ValueError("threshold evidence outside bounded contract")
+
+
+def wait_marker(log_path: Path, marker: str, timeout: int = 12) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if marker_present(log_path.read_text(encoding="utf-8", errors="replace"), marker):
+            return
+        time.sleep(0.2)
+    raise RuntimeError("official server did not emit " + marker)
 
 
 def build_barn_fixture(server: subprocess.Popen[str]) -> None:
@@ -208,7 +241,9 @@ def main() -> int:
                 build_barn_fixture(server)
 
                 ready = root / "bot.ready"
-                op_ready = root / "op.ready"
+                setup_ready = root / "setup.ready"
+                threshold_ready = root / "threshold.ready"
+                threshold_verified = root / "threshold.verified"
                 result_path = args.output_dir / "visual-receipt.json"
 
                 env = dict(os.environ)
@@ -218,7 +253,9 @@ def main() -> int:
                         "MC_PORT": str(PORT),
                         "MC_USER": BOT_NAME,
                         "BOT_READY_FILE": str(ready),
-                        "OP_READY_FILE": str(op_ready),
+                        "SETUP_READY_FILE": str(setup_ready),
+                        "THRESHOLD_READY_FILE": str(threshold_ready),
+                        "THRESHOLD_VERIFIED_FILE": str(threshold_verified),
                         "VISUAL_OUTPUT_DIR": str(args.output_dir),
                         "VISUAL_RESULT_FILE": str(result_path),
                         "VISUAL_ROUTE_FILE": str(
@@ -238,10 +275,16 @@ def main() -> int:
                     text=True,
                 )
                 wait_file(ready, bot, 45)
-                send(server, f"op {BOT_NAME}")
-                send(server, f"gamemode creative {BOT_NAME}")
+                # Controller setup occurs once, before capture; client never receives OP.
+                send(server, f"gamemode survival {BOT_NAME}")
+                send(server, f"tp {BOT_NAME} 0 70 24")
                 time.sleep(1)
-                op_ready.write_text("ready\n", "utf-8")
+                setup_ready.write_text("ready\n", "utf-8")
+
+                wait_file(threshold_ready, bot, 150)
+                send(server, f"execute if entity @a[name={BOT_NAME},gamemode=survival,x=-1,y=69,z=1,dx=2,dy=2,dz=3] run say SUPRACRAFT_REDROOF_THRESHOLD_OK")
+                wait_marker(log_path, "SUPRACRAFT_REDROOF_THRESHOLD_OK")
+                threshold_verified.write_text("verified\n", "utf-8")
 
                 try:
                     bot_stdout, _ = bot.communicate(timeout=120)
@@ -261,6 +304,7 @@ def main() -> int:
                         + bot_stdout[-5000:]
                     )
 
+                verify_threshold(receipt)
                 # Independently require the actual corrected geometry on the
                 # official server, not just the cupola lantern or a saved image.
                 send(
@@ -304,7 +348,7 @@ def main() -> int:
 
         if exit_code != 0:
             raise RuntimeError(f"server exit code {exit_code}")
-        if "SUPRACRAFT_VISUAL_FIXTURE_OK" not in server_log:
+        if not marker_present(server_log, "SUPRACRAFT_VISUAL_FIXTURE_OK"):
             raise RuntimeError("official server did not verify visual fixture")
         errors = [
             line for line in server_log.splitlines()

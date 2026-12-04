@@ -9,6 +9,7 @@ on:
       - '.github/workflows/named-place-visual-26.3.yml'
       - 'tools/probe_named_place_visual.js'
       - 'tools/probe_named_place_visual_26_3.py'
+      - 'tests/test_h108_visual_threshold.py'
       - 'tools/install_experimental_prismarine_26_3.sh'
       - 'tools/apply_mineflayer_tick_end_26_3.py'
       - 'tools/install_prismarine_viewer_local_26_3.sh'
@@ -28,7 +29,8 @@ permissions:
 
 jobs:
   visual-smoke:
-    runs-on: ubuntu-latest
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -45,6 +47,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+
+      - name: Validate bounded threshold evidence contract
+        run: |
+          python -B -m unittest discover -s tests -p test_h108_visual_threshold.py -v
+          node --check tools/probe_named_place_visual.js
 
       - name: Install headless OpenGL runtime
         shell: bash
@@ -110,10 +117,13 @@ jobs:
           set -euo pipefail
           root="$RUNNER_TEMP/named-place-visual"
           proof="$root/proof-walk-frames"
+          threshold="$root/threshold-walk-frames"
           tour="$root/realestate-frames"
           loop="$root/loop-frames"
 
           test -d "$proof"
+          test -d "$threshold"
+          test "$(find "$threshold" -maxdepth 1 -name '*.jpg' | wc -l)" -ge 10
           test -d "$tour"
           test -d "$loop"
           test "$(find "$proof" -maxdepth 1 -name '*.jpg' | wc -l)" -ge 18
@@ -125,6 +135,11 @@ jobs:
             -c:v libx264 -preset medium -crf 27 -pix_fmt yuv420p -movflags +faststart \
             "$root/redroof-proof-walk.mp4"
           cp "$root/redroof-proof-walk.mp4" "$root/redroof-walkthrough.mp4"
+          ffmpeg -hide_banner -loglevel error -y \
+            -framerate 12 -pattern_type glob -i "$threshold/*.jpg" \
+            -c:v libx264 -preset medium -crf 27 -pix_fmt yuv420p -movflags +faststart \
+            "$root/redroof-threshold-walk.mp4"
+          test -s "$root/redroof-threshold-walk.mp4"
 
           ffmpeg -hide_banner -loglevel error -y \
             -framerate 15 -pattern_type glob -i "$tour/*.jpg" \
