@@ -1,0 +1,191 @@
+{
+  "schema": "supracraft-h118-corrected-first-native-2x2/v1",
+  "source_run_id": 47434905152,
+  "first_original_run_id": 47433556789,
+  "source_head": "828f922dbe8594e20dc03360ec527675f36a2f3a",
+  "status": "CORRECTED_POST_OVERLAY_V3_PRESERVATION_4_OF_4_ACCEPTED_BOUNDED",
+  "reason_for_new_treatment": "Original zone fence at x±3 y70 conflicted with inherited H115 v3 wayfinding air checks. Now at x±4 y70 z-4..-2 and all seven inherited predicates after overlay independently probed.",
+  "cells": [
+    {
+      "animal_clearance_accepted": false,
+      "cell": "00",
+      "factor_levels": {
+        "compact_hay": 0,
+        "working_zone_partition": 0
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "ccaf12c1a2d8c40283eb05a4a21a56a9f6d8454fd4ddbd07ab15f359cff102be",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "v3_post_overlay_retained_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145397502183
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "01",
+      "factor_levels": {
+        "compact_hay": 0,
+        "working_zone_partition": 1
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "9452923ae70b5f7efb964c00222cd6156999fdf2372f42ecb2d7f6c6078cc32a",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "e8eb32d1a0493c5bec5132bc9e755c71c2019a34ae6457f8d580085085b7ddce",
+      "v3_post_overlay_retained_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145397502183
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "10",
+      "factor_levels": {
+        "compact_hay": 1,
+        "working_zone_partition": 0
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "b82edad3562dd7187b28a6bd5e310c012323beff69e1bd209a03d45d0572a32a",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "30ece147e46469d5fb730e15c9a96d34a9984632c5945ce912859efb64eb8781",
+      "v3_post_overlay_retained_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145397502666
+    },
+    {
+      "animal_clearance_accepted": false,
+      "cell": "11",
+      "factor_levels": {
+        "compact_hay": 1,
+        "working_zone_partition": 1
+      },
+      "new_group_witnesses": [
+        "functional_husbandry",
+        "hay",
+        "same_aisle",
+        "same_threshold_and_gate",
+        "same_workbay"
+      ],
+      "new_v4_world": true,
+      "official_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+      "official_server_log_sha256": "526844226f9d3c5aa6c4657e3933860ba46a380456e7ee0276ef35cbe7dcf360",
+      "ordinary_player_accepted": false,
+      "private_lantern_accepted": false,
+      "schema": "supracraft-h118-redroof-v4-hay-workspace-doe/v1",
+      "status": "V4_HAY_FUNCTIONAL_NATIVE_CANDIDATE_ACCEPTED_BOUNDED",
+      "stock_client_verified": false,
+      "treatment_sha256": "629c62982cfce8f55c96720820bd4ae73970e9bf3dfcce4ccffec8bb1da9756d",
+      "v3_post_overlay_retained_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "v3_preserved_groups": [
+        "aisle_y69",
+        "aisle_y70",
+        "aisle_y71",
+        "lighting",
+        "preserved_gates",
+        "wayfinding",
+        "workstations"
+      ],
+      "visual_accepted": false,
+      "original_job_id": 145397502666
+    }
+  ],
+  "actual_player_use": false,
+  "actual_visual_quality": false,
+  "animal_pathing": false,
+  "stock_client_verified": false,
+  "private_lantern_accepted": false
+}
