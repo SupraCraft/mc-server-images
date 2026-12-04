@@ -17,7 +17,8 @@
         "compatibility_alias_mp4": "redroof-walkthrough.mp4",
         "loop_gif": "redroof-realestate-loop.gif",
         "proof_walk_mp4": "redroof-proof-walk.mp4",
-        "realestate_mp4": "redroof-realestate-walkthrough.mp4"
+        "realestate_mp4": "redroof-realestate-walkthrough.mp4",
+        "threshold_walk_mp4": "redroof-threshold-walk.mp4"
       },
       "loop_authority": "presentation_only",
       "loop_fps": 10,
@@ -45,13 +46,32 @@
       "display_name": "Redroof Husbandry Hall",
       "id": "redroof_husbandry_hall"
     },
+    "threshold": {
+      "authority": "grounded_threshold_evidence",
+      "capture_fps": 12,
+      "end": [
+        0.438,
+        70,
+        3.144
+      ],
+      "frames": 24,
+      "grounded": true,
+      "movement": "forward_only_no_jump_no_teleport_after_setup",
+      "passed": true,
+      "server_position_witness": true,
+      "start": [
+        0.391,
+        69.938,
+        13.066
+      ]
+    },
     "traversal": {
       "authority": "grounded_traversal_evidence",
-      "distance": 11.648,
+      "distance": 11.435,
       "end": [
-        0.389,
+        0.391,
         69.938,
-        12.853
+        13.066
       ],
       "passed": true,
       "proof_walk_fps": 12,
@@ -60,7 +80,7 @@
         69.938,
         24.5
       ],
-      "walkthrough_frames": 30,
+      "walkthrough_frames": 31,
       "walkthrough_target_duration_ms": 2500
     },
     "views": [
@@ -81,26 +101,26 @@
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
-        "bytes": 131514,
+        "bytes": 130258,
         "camera_position": [
-          0.389,
+          0.391,
           69.938,
-          12.853
+          13.066
         ],
         "name": "02_after_walk",
         "path": "/home/runner/work/_temp/named-place-visual/02_after_walk.jpg"
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
-        "bytes": 83063,
+        "bytes": 83065,
         "camera_position": [
           16,
           75,
@@ -111,9 +131,9 @@
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
         "bytes": 106649,
         "camera_position": [
@@ -126,9 +146,9 @@
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
         "bytes": 113104,
         "camera_position": [
@@ -141,11 +161,11 @@
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
-        "bytes": 70093,
+        "bytes": 70097,
         "camera_position": [
           0,
           84,
@@ -156,11 +176,11 @@
       },
       {
         "bot_position": [
-          0.389,
+          0.391,
           69.938,
-          12.85
+          13.066
         ],
-        "bytes": 121345,
+        "bytes": 121323,
         "camera_position": [
           0,
           96,
@@ -168,6 +188,21 @@
         ],
         "name": "06_terrain_probe",
         "path": "/home/runner/work/_temp/named-place-visual/06_terrain_probe.jpg"
+      },
+      {
+        "bot_position": [
+          0.438,
+          70,
+          3.141
+        ],
+        "bytes": 107716,
+        "camera_position": [
+          0.438,
+          70,
+          3.141
+        ],
+        "name": "07_grounded_inside",
+        "path": "/home/runner/work/_temp/named-place-visual/07_grounded_inside.jpg"
       }
     ]
   },
@@ -267,7 +302,15 @@
         69.938,
         24.5
       ],
-      "target_duration_ms": 2500
+      "target_duration_ms": 2500,
+      "threshold_extension": {
+        "authority": "grounded_threshold_evidence",
+        "end": "inside south doorway z=1..4, |x|<=1.5",
+        "max_y_delta": 0.5,
+        "presentation_only": false,
+        "server_position_witness": "SUPRACRAFT_REDROOF_THRESHOLD_OK",
+        "start": "actual approach endpoint outside z=7"
+      }
     },
     "minecraft": {
       "edition": "java",
@@ -490,8 +533,8 @@
   "schema": "supracraft.named-place-stock-client-hil/v0.1",
   "semantic_authority": false,
   "world_zip": {
-    "bytes": 534933,
+    "bytes": 551264,
     "name": "redroof-husbandry-hall-vanilla-26.3-world.zip",
-    "sha256": "e5be6002ea8f50f5ee2c4e1df456a25f8f6546b70e2616d4baa9543ff595e218"
+    "sha256": "130bcd365f5429c2c98eaada1c5e156a9f9b48e4b28ab47fbbca5ddc531ddeee"
   }
 }
