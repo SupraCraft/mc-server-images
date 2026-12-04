@@ -1,5 +1,6 @@
 """H118 official sound-byte admissibility, event mapping and packet provenance falsifiers."""
 from array import array
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -105,6 +106,28 @@ class MojangAssetsSourceContract(unittest.TestCase):
         self.assertIn('"real_stock_client_audio_capture":False',txt)
         self.assertIn('"matched_exact_played_variant_to_packet":False',txt)
         self.assertIn('"licensed_audio_bytes_published":False',txt)
+
+
+class FrozenRealMojangAudioSourceTests(unittest.TestCase):
+    def test_exact_first_official_ogg_pcm_metrics_byte_locked(self):
+        raw=(ROOT/"evidence/h118/barrel-official-source-audio.json").read_bytes()
+        blob=b"blob "+str(len(raw)).encode()+b"\x00"+raw
+        self.assertEqual(hashlib.sha1(blob).hexdigest(),
+                         "bc73d20a028358264ffd2cb85520eb8da72ba416")
+        r=json.loads(raw)
+        self.assertEqual(r["status"],"ACTUAL_OFFICIAL_AUDIO_ASSETS_DECODED_BOUNDED")
+        self.assertEqual(r["official_version_metadata_sha256"],m.EXPECTED_METADATA_SHA256)
+        self.assertEqual(r["actual_asset_count"],3)
+        self.assertEqual({x["path"] for x in r["clips"]},
+                         {v for group in m.EVENTS.values() for v in group})
+        self.assertEqual({x["event"] for x in r["clips"]},set(m.EVENTS))
+        self.assertTrue(all(x["waveform"]["pcm16_samples"]>100 for x in r["clips"]))
+        self.assertTrue(all(x["waveform"]["rms_fraction"]>0 for x in r["clips"]))
+        self.assertTrue(all(x["waveform"]["original_audio_embedded"] is False for x in r["clips"]))
+        self.assertFalse(r["matched_exact_played_variant_to_packet"])
+        self.assertFalse(r["real_stock_client_audio_capture"])
+        self.assertFalse(r["licensed_audio_bytes_published"])
+        self.assertFalse(r["private_lantern_accepted"])
 
 
 if __name__=="__main__":
