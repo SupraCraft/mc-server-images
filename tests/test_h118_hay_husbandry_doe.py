@@ -39,7 +39,7 @@ class H118HayFootprintTests(unittest.TestCase):
         cmds=m.treatment_v4("01")
         self.assertEqual(len(cmds),4)
         self.assertIn("setblock -7 70 1 minecraft:water_cauldron[level=3]",cmds)
-        self.assertIn("fill 3 70 2 3 70 4 minecraft:oak_fence",cmds)
+        self.assertIn("fill 4 70 -4 4 70 -2 minecraft:oak_fence",cmds)
 
     def test_full_treatment_is_union_not_invented_cells(self):
         full=m.treatment_v4("11")
@@ -75,6 +75,17 @@ class H118HayFootprintTests(unittest.TestCase):
         self.assertIn('"ordinary_player_accepted":False',src)
         self.assertIn('"private_lantern_accepted":False',src)
         self.assertEqual(m.PROTOCOL,777)
+
+    def test_post_overlay_must_recheck_all_original_wayfinding_edges(self):
+        from h115_redroof_flush_workbay import checks as v3_checks
+        preserved=v3_checks("111")
+        self.assertEqual(len(preserved),7)
+        for side in (-1,1):
+            self.assertIn(f"if block {3*side} 70 3 minecraft:air",preserved["wayfinding"])
+            self.assertFalse(any(f"fill {3*side} 70 " in cmd for cmd in m.treatment_v4("11")))
+        self.assertTrue(all("v3_post_overlay_retained_groups" in
+                            (ROOT/"tools/h118_hay_husbandry_doe.py").read_text()
+                            for _ in range(1)))
 
     def test_hay_area_treatment_reduction_is_27_to_8(self):
         # Deterministic plan, not an actual block count or visual acceptance.
