@@ -21,7 +21,8 @@ jobs:
           persist-credentials: false
       - run: python3 -B tools/h124_registry_repro.py --selftest
   independent-registry-repro:
-    if: github.event.repository.private == false
+    # Further official report generation is a deliberate experimental decision.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     needs: source-controls
     runs-on: ubuntu-24.04
     timeout-minutes: 10
