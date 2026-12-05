@@ -57,6 +57,7 @@ def sensor_pred(c,p):
         dest_pred(c["measured"],fill),
         f"if block {c['comparator']} minecraft:comparator[facing=west,mode=compare,powered={powered}]",
         f"if block {c['reference']} minecraft:{'redstone_block' if threshold else 'air'}",
+        'if data block %s {OutputSignal:%d}'%(c["comparator"],signal),
         f"if block {c['wire']} minecraft:redstone_wire[power={signal}]",
         f"if block {c['repeater']} minecraft:repeater[facing=west,powered={powered},locked=false]",
         f"if block {c['solid']} minecraft:stone",
@@ -65,16 +66,17 @@ def sensor_pred(c,p):
         inv(c["gate"],source),inv(c["dest"],delivered)])
 
 def sensor_setup(c):
+    # Install the circuit first, then create real inventory change events.
     cmds=[f"setblock {c['measured']} minecraft:barrel",
-          f"item replace block {c['measured']} container.0 with minecraft:iron_ingot {c['fill']}"]
-    cmds += [f"item replace block {c['measured']} container.{i} with minecraft:cobblestone 64" for i in range(1,27)]
-    cmds += [f"setblock {c['dest']} minecraft:barrel",
-             f"setblock {c['gate']} minecraft:hopper[facing=down]",
-             f"setblock {c['solid']} minecraft:stone",
-             f"setblock {c['repeater']} minecraft:repeater[facing=west]",
-             f"setblock {c['wire']} minecraft:redstone_wire",
-             f"setblock {c['comparator']} minecraft:comparator[facing=west,mode=compare]"]
+          f"setblock {c['dest']} minecraft:barrel",
+          f"setblock {c['gate']} minecraft:hopper[facing=down]",
+          f"setblock {c['solid']} minecraft:stone",
+          f"setblock {c['repeater']} minecraft:repeater[facing=west]",
+          f"setblock {c['wire']} minecraft:redstone_wire",
+          f"setblock {c['comparator']} minecraft:comparator[facing=west,mode=compare]"]
     if c["threshold"]:cmds.append(f"setblock {c['reference']} minecraft:redstone_block")
+    cmds += [f"item replace block {c['measured']} container.{i} with minecraft:cobblestone 64" for i in range(1,27)]
+    cmds.append(f"item replace block {c['measured']} container.0 with minecraft:iron_ingot {c['fill']}")
     return cmds
 
 def slot(pos,slot_id,item):
@@ -164,32 +166,101 @@ def run(evidence,out):
                     witness("READY","if loaded 1 70 3 if loaded 30 70 13 if loaded 3 70 31 if loaded 19 70 31")
                     command("fill 0 69 0 31 69 31 minecraft:stone")
                     command("fill 0 70 0 31 73 31 minecraft:air")
-                    for c in sensors:
-                        for s in sensor_setup(c):command(s)
-                    phase(sensors,"BASE",sensor_pred)
-                    for c in sensors:command(f"item replace block {c['gate']} container.0 with minecraft:iron_ingot 1")
-                    phase(sensors,"TREAT",sensor_pred)
-                    for c in sensors:
-                        if c["fill"]!=62:command(f"item replace block {c['measured']} container.0 with minecraft:iron_ingot 62")
-                    phase(sensors,"RELEASE",sensor_pred)
-                    for c in sensors:
-                        if not c["threshold"]:command(f"setblock {c['reference']} minecraft:redstone_block")
-                    phase(sensors,"RECOVERY",sensor_pred)
-                    # Distinct recipe fixture. No direct product insertion.
-                    for c in furnaces:
-                        for s in furnace_setup(c):command(s)
-                    phase(furnaces,"BASE",furnace_pred)
-                    for c in furnaces:
-                        item="raw_iron" if c["raw"] else "dirt"
-                        command(f"item replace block {c['source']} container.0 with minecraft:{item} 1")
-                    # Observe both fueled positive controls BEFORE negative controls.
-                    # Positive completion makes a premature no-output negative impossible.
-                    ordered=sorted(furnaces,key=lambda c:not(c["raw"] and c["fuel"]))
-                    phase(ordered,"TREAT",furnace_pred)
-                    for c in furnaces:
-                        if c["raw"] and not c["fuel"]:command(f"item replace block {c['furnace']} container.1 with minecraft:coal 1")
-                    ordered=sorted(furnaces,key=lambda c:not(c["raw"] and not c["fuel"]))
-                    phase(ordered,"RECOVERY",furnace_pred)
+                    r["group_results"]={}
+                    r["calibration"]=[]
+                    def run_group(name,fn):
+                        try:
+                            fn()
+                            r["group_results"][name]={"status":"PASS_BOUNDED"}
+                        except Exception as e:
+                            r["group_results"][name]={"status":"RED","error":repr(e)}
+                    def furnace_group():
+                        # Distinct recipe fixture. No direct product insertion.
+                        for c in furnaces:
+                            for s in furnace_setup(c):command(s)
+                        phase(furnaces,"BASE",furnace_pred)
+                        for c in furnaces:
+                            item="raw_iron" if c["raw"] else "dirt"
+                            command(f"item replace block {c['source']} container.0 with minecraft:{item} 1")
+                        # Observe both fueled positive controls BEFORE negative controls.
+                        # Positive completion makes a premature no-output negative impossible.
+                        ordered=sorted(furnaces,key=lambda c:not(c["raw"] and c["fuel"]))
+                        phase(ordered,"TREAT",furnace_pred)
+                        for c in furnaces:
+                            if c["raw"] and not c["fuel"]:command(f"item replace block {c['furnace']} container.1 with minecraft:coal 1")
+                        ordered=sorted(furnaces,key=lambda c:not(c["raw"] and not c["fuel"]))
+                        phase(ordered,"RECOVERY",furnace_pred)
+                    run_group("furnace",furnace_group)
+                    def calibration_group():
+                        cells=[]
+                        for block,x in enumerate((9,25)):
+                            for z,(facing,order) in zip((19,23,27,31),itertools.product(("west","east"),("before","after"))):
+                                cells.append(dict(id=f"C{block}Z{z}",facing=facing,order=order,
+                                                  barrel=f"{x} 70 {z}",comp=f"{x+1} 70 {z}",wire=f"{x+2} 70 {z}",observed=[]))
+                        r["calibration"]=cells
+                        def fill(c):
+                            for k in range(1,27):
+                                command(f"item replace block {c['barrel']} container.{k} with minecraft:cobblestone 64")
+                            command(f"item replace block {c['barrel']} container.0 with minecraft:iron_ingot 64")
+                        for c in cells:
+                            command(f"setblock {c['barrel']} minecraft:barrel")
+                            if c["order"]=="before":fill(c)
+                            command(f"setblock {c['wire']} minecraft:redstone_wire")
+                            command(f"setblock {c['comp']} minecraft:comparator[facing={c['facing']},mode=compare]")
+                            if c["order"]=="after":fill(c)
+                        def measure(c,name,n):
+                            # Sample after updates have settled; query original native block-entity data.
+                            time.sleep(.4)
+                            old=len(log.read_text(errors="replace").splitlines())
+                            command(f"data get block {c['comp']}")
+                            key=", ".join(c["comp"].split())+" has the following block data:"
+                            end=time.monotonic()+3
+                            data=None
+                            while time.monotonic()<end:
+                                for line in log.read_text(errors="replace").splitlines()[old:]:
+                                    if key in line:
+                                        m=re.search(r"OutputSignal: (\d+)",line)
+                                        if m:data=int(m.group(1));break
+                                if data is not None:break
+                                time.sleep(.05)
+                            if data is None:raise RuntimeError("no calibration readback "+c["id"]+" "+name)
+                            pred=" ".join([dest_pred(c["barrel"],n),
+                                f"if block {c['comp']} minecraft:comparator[facing={c['facing']},mode=compare]",
+                                'if data block %s {OutputSignal:%d}'%(c["comp"],data),
+                                f"if block {c['wire']} minecraft:redstone_wire[power={data}]"])
+                            witness(c["id"]+"_"+name,pred)
+                            c["observed"].append(data)
+                        for c in cells:measure(c,"INITIAL",64)
+                        for c in cells:command(f"item replace block {c['barrel']} container.0 with minecraft:iron_ingot 62")
+                        for c in cells:measure(c,"NEAR",62)
+                        for c in cells:command(f"item replace block {c['barrel']} container.0 with minecraft:iron_ingot 64")
+                        for c in cells:measure(c,"FULL",64)
+                        # Preregistered causal hypothesis: before-placement inventory can miss the initial update;
+                        # later native changes must restore a west-facing sensor; reversed direction must stay off.
+                        for c in cells:
+                            v=c["observed"]
+                            if c["facing"]=="east":
+                                assert v==[0,0,0],(c["id"],v)
+                            elif c["order"]=="after":
+                                assert v==[15,14,15],(c["id"],v)
+                            else:
+                                assert v[0] in (0,15) and v[1:]==[14,15],(c["id"],v)
+                    run_group("calibration",calibration_group)
+                    def sensor_group():
+                        for c in sensors:
+                            for s in sensor_setup(c):command(s)
+                        phase(sensors,"BASE",sensor_pred)
+                        for c in sensors:command(f"item replace block {c['gate']} container.0 with minecraft:iron_ingot 1")
+                        phase(sensors,"TREAT",sensor_pred)
+                        for c in sensors:
+                            if c["fill"]!=62:command(f"item replace block {c['measured']} container.0 with minecraft:iron_ingot 62")
+                        phase(sensors,"RELEASE",sensor_pred)
+                        for c in sensors:
+                            if not c["threshold"]:command(f"setblock {c['reference']} minecraft:redstone_block")
+                        phase(sensors,"RECOVERY",sensor_pred)
+                    if r["group_results"]["calibration"]["status"]=="PASS_BOUNDED":
+                        run_group("sensor",sensor_group)
+                    else:r["group_results"]["sensor"]={"status":"NOT_RUN","reason":"calibration RED"}
                     command("save-all flush");command("stop")
                     r["exit_code"]=server.wait(timeout=45)
                     assert r["exit_code"]==0
@@ -198,10 +269,11 @@ def run(evidence,out):
                         try:send(server,"stop");server.wait(timeout=20)
                         except Exception:server.kill();server.wait(timeout=10)
         lines=log.read_text(errors="replace").splitlines()
-        assert len(r["witnesses"])==73
+        assert len(r["witnesses"])==97, r["group_results"]
         assert all(sum(l.endswith("[Server] "+v["marker"]) for l in lines)==1 for v in r["witnesses"])
         assert not any("/ERROR]" in l for l in lines)
         assert sum("Saved the game" in l for l in lines)==sum("Stopping server" in l for l in lines)==1
+        assert all(g["status"]=="PASS_BOUNDED" for g in r["group_results"].values()),r["group_results"]
         r["result"]="PASS_BOUNDED"
     except Exception as e:
         r["error"]=repr(e);raise
