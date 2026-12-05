@@ -1,0 +1,61 @@
+name: Embodied and administrative realization matrix (26.3)
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_embodied_admin_263.py'
+      - 'tools/probe_embodied_admin_263.js'
+      - '.github/workflows/embodied-admin-comparison.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: embodied-admin-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [player, admin, hybrid]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          package-manager-cache: false
+          node-version: '22'
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Verify probe source
+        run: |
+          python -m py_compile tools/probe_embodied_admin_263.py
+          node --check tools/probe_embodied_admin_263.js
+      - name: Assemble existing pinned experimental Prismarine stack
+        run: |
+          set -euo pipefail
+          runtime_root="$RUNNER_TEMP/rdte-prismarine"
+          bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
+          echo "NODE_PATH=$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Run independent native treatment
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set -euo pipefail
+          python tools/probe_embodied_admin_263.py --evidence probes/26.3-release-identity.json --arm "$ARM" --out "$RUNNER_TEMP/embodied/receipt.json"
+      - name: Retain public-safe receipt only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: embodied-admin-${{ matrix.arm }}
+          path: ${{ runner.temp }}/embodied/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
