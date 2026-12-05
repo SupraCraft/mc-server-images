@@ -1,0 +1,44 @@
+name: RCON reply custody and serialization (26.3)
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_rcon_reply_custody_263.py'
+      - '.github/workflows/rcon-reply-custody-263.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rcon-reply-custody-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [concurrent, serialized]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Native concurrent vs serialized reply custody
+        env:
+          POLICY: ${{ matrix.policy }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/probe_rcon_reply_custody_263.py
+          python3 tools/probe_rcon_reply_custody_263.py --evidence probes/26.3-release-identity.json --policy "$POLICY" --out "$RUNNER_TEMP/rdte/receipt.json"
+      - name: Retain sanitized receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rcon-reply-${{ matrix.policy }}
+          path: ${{ runner.temp }}/rdte/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
