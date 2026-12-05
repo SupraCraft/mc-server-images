@@ -144,7 +144,8 @@ def run(age, evidence_path, out):
                 "online-mode=false\nserver-ip=127.0.0.1\nserver-port=25583\n"
                 "enable-rcon=false\nenable-query=false\nmax-players=1\nview-distance=2\n"
                 "simulation-distance=2\nlevel-type=minecraft:flat\ngenerate-structures=false\n"
-                "level-seed=122\nspawn-protection=0\n")
+                "level-seed=122\nspawn-protection=0\n"
+                'generator-settings={"biome":"minecraft:plains","features":false,"lakes":false,"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]}\n')
             with log.open("w", encoding="utf-8") as stream:
                 proc = subprocess.Popen(["java", "-Xms512M", "-Xmx1536M", "-jar", str(jar), "nogui"],
                     cwd=root, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT, text=True)
@@ -163,6 +164,33 @@ def run(age, evidence_path, out):
                             return
                         time.sleep(.15)
                     raise RuntimeError("missing terminal witness " + marker)
+                def wait_condition(prefix, predicate, timeout=30):
+                    until = time.monotonic() + timeout
+                    attempt = 0
+                    while time.monotonic() < until:
+                        mark = f"{prefix}_{attempt:03d}"
+                        send(predicate + " run say " + mark)
+                        send("say " + mark + "_END")
+                        wait(mark + "_END", 10)
+                        if markers(raw()).count(mark) == 1:
+                            return
+                        attempt += 1
+                        time.sleep(.25)
+                    raise RuntimeError("condition readiness expired " + prefix)
+                def wait_count(prefix, n, timeout=30):
+                    until = time.monotonic() + timeout
+                    attempt = 0
+                    while time.monotonic() < until:
+                        mark = f"{prefix}_{attempt:03d}"
+                        for cmd in count_commands(mark, n):
+                            send(cmd)
+                        send("say " + mark + "_END")
+                        wait(mark + "_END", 10)
+                        if markers(raw()).count(mark) == 1:
+                            return
+                        attempt += 1
+                        time.sleep(.25)
+                    raise RuntimeError("entity count readiness expired " + prefix)
                 def snapshot(name):
                     send("say " + name + "_BEGIN")
                     send("data get entity " + ONE + " UUID")
@@ -178,7 +206,7 @@ def run(age, evidence_path, out):
                             raise RuntimeError("early server exit")
                         try:
                             status = status_query("127.0.0.1", PORT, 777)
-                            if status["version"]["protocol"] == 777 and "Done (" in raw():
+                            if status["version"] == {"name": "26.3", "protocol": 777} and "Done (" in raw():
                                 break
                         except (OSError, EOFError, ValueError, KeyError):
                             pass
@@ -187,15 +215,17 @@ def run(age, evidence_path, out):
                         raise RuntimeError("readiness expired")
                     receipt["status_version"] = status["version"]
                     send("forceload add 0 0")
+                    wait_condition("H122_CHUNK_READY", "execute if loaded 0 70 0")
                     send("scoreboard objectives add h122 dummy")
                     for cmd in count_commands("H122_MISSING", 0):
                         send(cmd)
                     send("execute unless entity " + volume(0, 1, -0.1) + " run say H122_MISSING_QUERY")
                     summon()
+                    wait_count("H122_ENTITY_READY", 1)
                     for cmd in count_commands("H122_UNIQUE_BEFORE", 1):
                         send(cmd)
                     send("execute store result score #age h122 run data get entity " + ONE + " Age")
-                    send("execute if score #age h122 matches " + ("0" if age == "adult" else "..-1") + " run say H122_AGE")
+                    send("execute if entity " + ONE + " if score #age h122 matches " + ("0" if age == "adult" else "..-1") + " run say H122_AGE")
                     snapshot("H122_PRE")
                     rows = plan()
                     for row in rows:
@@ -208,6 +238,7 @@ def run(age, evidence_path, out):
                     for cmd in count_commands("H122_UNIQUE_AFTER", 1):
                         send(cmd)
                     summon()
+                    wait_count("H122_DUPLICATE_READY", 2)
                     for cmd in count_commands("H122_DUPLICATE", 2):
                         send(cmd)
                     send("execute unless score #count h122 matches 1 run say H122_DUPLICATE_REJECTED")
@@ -227,12 +258,18 @@ def run(age, evidence_path, out):
         for marker in ("MISSING","MISSING_QUERY","UNIQUE_BEFORE","AGE","UNIQUE_AFTER",
                        "DUPLICATE","DUPLICATE_REJECTED","TERMINAL"):
             require_once(text, "H122_" + marker)
-        if extract_snapshot(text, "H122_PRE") != extract_snapshot(text, "H122_POST"):
+        before_uuid = extract_snapshot(text, "H122_PRE")
+        if before_uuid != extract_snapshot(text, "H122_POST"):
             raise ValueError("entity UUID changed")
+        receipt["entity_uuid_nbt"] = before_uuid
         receipt["observations"], receipt["selector_transition_brackets"] = classify(text, rows)
         receipt["status"] = "SELECTOR_VOLUME_CALIBRATED_BOUNDED"
     except Exception as exc:
         receipt["error"] = f"{type(exc).__name__}: {exc}"
+        if log.exists():
+            lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+            receipt["server_errors"] = [line for line in lines if "/ERROR]:" in line or "/ERROR] " in line][:20]
+            receipt["last_server_lines"] = lines[-25:]
         raise
     finally:
         (out / "commands.json").write_text(json.dumps(commands, indent=2) + "\n")
