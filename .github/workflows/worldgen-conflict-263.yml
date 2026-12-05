@@ -1,0 +1,77 @@
+name: Native terrain adaptation and intervention conflict (26.3)
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_worldgen_conflict_263.py'
+      - '.github/workflows/worldgen-conflict-263.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: worldgen-conflict-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  terrain:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, flat]
+        seed: [4242424242, 8675309]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Native generation, adaptive materialization and restart
+        env:
+          MODE: ${{ matrix.mode }}
+          SEED: ${{ matrix.seed }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/probe_worldgen_conflict_263.py
+          python3 tools/probe_worldgen_conflict_263.py --evidence probes/26.3-release-identity.json --lane worldgen --mode "$MODE" --seed "$SEED" --out "$RUNNER_TEMP/rdte/receipt.json"
+      - name: Retain sanitized receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: terrain-${{ matrix.mode }}-${{ matrix.seed }}
+          path: ${{ runner.temp }}/rdte/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
+  conflict:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        policy: [unguarded, value, epoch]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Native concurrent intent and stale replay trials
+        env:
+          POLICY: ${{ matrix.policy }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/probe_worldgen_conflict_263.py
+          python3 tools/probe_worldgen_conflict_263.py --evidence probes/26.3-release-identity.json --lane conflict --policy "$POLICY" --out "$RUNNER_TEMP/rdte/receipt.json"
+      - name: Retain sanitized receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: conflict-${{ matrix.policy }}
+          path: ${{ runner.temp }}/rdte/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
