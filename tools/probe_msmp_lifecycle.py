@@ -43,12 +43,14 @@ def state(response):
 
 
 class Observer:
-    def __init__(self, port, secret, events):
+    def __init__(self, port, secret, events, receipt=None):
         self.ws = websocket.create_connection(
             f"ws://{HOST}:{port}", timeout=3, suppress_origin=True,
             header=["Authorization: Bearer " + secret],
         )
         self.events = events
+        self.receipt = receipt
+        self.secret = secret
         self.seq = 0
 
     def close(self):
@@ -62,14 +64,25 @@ class Observer:
             self.events.append(message["method"])
         return message
 
-    def call(self, method):
+    def call(self, method, explicit_params=True):
         self.seq += 1
         ident = self.seq
-        self.ws.send(json.dumps({"jsonrpc": "2.0", "id": ident, "method": method}))
+        request = {"jsonrpc": "2.0", "id": ident, "method": method}
+        if explicit_params and method != DISCOVER:
+            request["params"] = []
+        self.ws.send(json.dumps(request))
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             response = self.recv()
             if response.get("id") == ident:
+                if self.receipt is not None and method != DISCOVER:
+                    samples = self.receipt.setdefault("rpc_samples", [])
+                    if len(samples) < 24:
+                        # Preserve bounded original responses in this empty, loopback-only fixture.
+                        encoded = json.dumps(response)
+                        if self.secret not in encoded and len(encoded) < 12000:
+                            samples.append({"method": method, "explicit_params": explicit_params,
+                                            "response": response})
                 if response.get("jsonrpc") != "2.0":
                     raise ValueError("invalid RPC version")
                 return response
@@ -145,12 +158,13 @@ def probe(evidence, receipt):
                 deadline = time.monotonic() + 180
                 while time.monotonic() < deadline and proc.poll() is None:
                     try:
-                        obs = Observer(management_port, secret, events)
+                        obs = Observer(management_port, secret, events, receipt)
                         break
                     except (OSError, websocket.WebSocketException):
                         time.sleep(.15)
                 if obs is None:
                     raise RuntimeError("management endpoint never connected")
+                receipt["stage"] = "discovery"
                 schema = result(obs.call(DISCOVER))
                 if not isinstance(schema, dict) or not schema:
                     raise ValueError("empty discovery")
@@ -161,12 +175,18 @@ def probe(evidence, receipt):
 
                 # Discovery is not readiness. Observe the actual status and probe one
                 # harmless read-only method when the server is demonstrably pre-ready.
+                receipt["stage"] = "status_poll"
                 deadline = time.monotonic() + 180
+                explicit_params = False
                 while time.monotonic() < deadline and proc.poll() is None:
-                    response = obs.call(STATUS)
+                    response = obs.call(STATUS, explicit_params=explicit_params)
                     ready = state(response)
                     if ready is None:
-                        raise ValueError("unknown server status shape")
+                        # Differentiate omitted parameters from explicit empty array;
+                        # neither an error nor an unknown shape constitutes readiness.
+                        explicit_params = not explicit_params
+                        time.sleep(.25)
+                        continue
                     if ready:
                         receipt["ready_status_observed"] = True
                         break
@@ -178,8 +198,10 @@ def probe(evidence, receipt):
                     time.sleep(.15)
                 if not receipt["ready_status_observed"]:
                     raise RuntimeError("server never reached ready state")
+                receipt["stage"] = "ready_players"
                 receipt["ready_players_response"] = result(obs.call(PLAYERS))
                 # Independent game protocol status, not merely an MSMP declaration.
+                receipt["stage"] = "game_protocol"
                 deadline = time.monotonic() + 45
                 while time.monotonic() < deadline:
                     try:
@@ -193,6 +215,7 @@ def probe(evidence, receipt):
                     raise RuntimeError("independent game status not confirmed")
 
                 # Negative authentication test; do not print exception/header data.
+                receipt["stage"] = "auth_negative"
                 try:
                     rejected = Observer(management_port, "0" * 40, [])
                 except websocket.WebSocketBadStatusException as exc:
@@ -203,19 +226,22 @@ def probe(evidence, receipt):
                 if receipt["wrong_secret_http_status"] not in (401, 403):
                     raise RuntimeError("unexpected authentication rejection")
 
+                receipt["stage"] = "reconnect"
                 obs.close()
-                obs = Observer(management_port, secret, events)
+                obs = Observer(management_port, secret, events, receipt)
                 receipt["reconnect_schema_equal"] = result(obs.call(DISCOVER)) == schema
-                receipt["reconnect_ready"] = state(obs.call(STATUS)) is True
+                receipt["reconnect_ready"] = state(obs.call(STATUS, explicit_params=explicit_params)) is True
                 if not receipt["reconnect_schema_equal"] or not receipt["reconnect_ready"]:
                     raise RuntimeError("reconnect reconciliation failed")
 
                 # MSMP remains observer-only. External console is the stimulus.
+                receipt["stage"] = "console_save"
                 start = len(events)
                 console(proc, "save-all flush")
                 obs.observe_until(time.monotonic() + 25,
                     lambda: "minecraft:notification/server/saved" in events[start:])
                 receipt["save_notifications"] = events[start:]
+                receipt["stage"] = "console_stop"
                 start = len(events)
                 console(proc, "stop")
                 obs.observe_until(time.monotonic() + 30,
@@ -226,16 +252,19 @@ def probe(evidence, receipt):
                 if receipt["process_exit_code"] != 0 or not receipt["persisted_level_dat"]:
                     raise RuntimeError("graceful exit/persisted world not confirmed")
             finally:
-                if obs is not None:
-                    obs.close()
-                if proc.poll() is None:
-                    proc.terminate()
-                    try:
-                        proc.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
-                        proc.kill()
-                        proc.wait(timeout=10)
-    receipt["temporary_process_cleaned"] = True
+                try:
+                    if obs is not None:
+                        obs.close()
+                finally:
+                    if proc.poll() is None:
+                        proc.terminate()
+                        try:
+                            proc.wait(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            proc.kill()
+                            proc.wait(timeout=10)
+                    receipt["temporary_process_cleaned"] = proc.poll() is not None
+    receipt["stage"] = "complete"
     # Missing observation is incomplete, not evidence that the feature is absent.
     receipt["classification"] = ("PASS_OBSERVED_LIFECYCLE"
         if receipt["pre_ready_status_observed"]
@@ -259,6 +288,7 @@ def main():
         "ready_status_observed": False, "game_protocol_confirmed": False,
         "notifications": [], "temporary_process_cleaned": False,
         "management_mutation_issued": False, "tls_disabled_loopback_only": True,
+        "stage": "setup",
     }
     try:
         probe(evidence, receipt)
