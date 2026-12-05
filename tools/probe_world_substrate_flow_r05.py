@@ -45,7 +45,7 @@ def dest_pred(pos,n):
     terms=[f"if block {pos} minecraft:barrel",
            f'if data block {pos} Items[{{Slot:0b,id:"minecraft:iron_ingot",count:{n}}}]',
            f"if data block {pos} Items[26]",f"unless data block {pos} Items[27]"]
-    terms.extend(f'if data block {pos} Items[{{Slot:{i}b,id:"minecraft:cobblestone",count:64}}}]' for i in range(1,27))
+    terms.extend(f'if data block {pos} Items[{{Slot:{i}b,id:"minecraft:cobblestone",count:64}}]' for i in range(1,27))
     return " ".join(terms)
 
 def predicate(c,phase):
