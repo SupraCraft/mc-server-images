@@ -110,7 +110,7 @@ def run(evidence,out):
             assert receipt["server_sha256"]==ev["server_artifact"]["sha256"]
             (root/"eula.txt").write_text("eula=true\n")
             (root/"server.properties").write_text("\n".join([
-                "online-mode=false","server-ip=127.0.0.1",f"server-port={PORT}","level-type=minecraft:flat","level-seed=4242424242",
+                "online-mode=false","white-list=false","enforce-whitelist=false","server-ip=127.0.0.1",f"server-port={PORT}","level-type=minecraft:flat","level-seed=4242424242",
                 'generator-settings={"biome":"minecraft:plains","features":false,"lakes":false,"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]}',
                 "view-distance=3","simulation-distance=3","generate-structures=false","pause-when-empty-seconds=-1",
                 "enable-rcon=false","enable-query=false","sync-chunk-writes=true","max-players=1","spawn-protection=0",""]))
@@ -173,6 +173,8 @@ def run(evidence,out):
         receipt["result"]="PASS_BOUNDED"
     except Exception as e:
         receipt["error"]=repr(e)
+        if (out/"client.json").is_file():
+            receipt["client_error"]=json.loads((out/"client.json").read_text()).get("error")
         raise
     finally:
         receipt["elapsed_seconds"]=round(time.monotonic()-start,3)

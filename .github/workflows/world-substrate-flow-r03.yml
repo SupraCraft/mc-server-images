@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   design:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -65,7 +66,7 @@ jobs:
   preserve:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
-    if: github.ref_name == 'rdte/world-substrate-flow-r03'
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == 'rdte/world-substrate-flow-r03'
     permissions:
       contents: write
       actions: read
