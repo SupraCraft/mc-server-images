@@ -1,0 +1,94 @@
+name: World substrate R04 native logistics composition
+on:
+  push:
+    branches:
+      - rdte/world-substrate-flow-r04
+    paths:
+      - '.github/workflows/world-substrate-flow-r04.yml'
+      - 'tools/probe_world_substrate_flow_r04.py'
+      - 'tools/screen_world_substrate_transitions_r04.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-substrate-flow-r04
+  cancel-in-progress: false
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/screen_world_substrate_transitions_r04.py --out out/r04-model
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r04-finite-transition-model
+          path: out/r04-model/
+          retention-days: 7
+          if-no-files-found: warn
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Static preflight and balanced factorial
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12), sys.version'
+          python3 -m py_compile tools/probe_world_substrate_flow_r04.py
+          PYTHONPATH=tools python3 -c 'from probe_world_substrate_flow_r04 import design; from collections import Counter; c=design(); assert len(c)==8; assert set(Counter((a["parallel"],a["locked"]) for a in c).values())=={2}'
+      - name: Actual official server composition
+        run: python3 tools/probe_world_substrate_flow_r04.py --evidence probes/26.3-release-identity.json --out out/r04-native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r04-native
+          path: out/r04-native/
+          retention-days: 7
+          if-no-files-found: warn
+  preserve-r03:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    if: github.ref_name == 'rdte/world-substrate-flow-r04'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: rdte/world-substrate-evidence-r01-r02
+      - name: Preserve R03 original public-safe evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/world-substrate/r03
+          cd evidence/world-substrate/r03
+          while read -r id name digest; do
+            if ! test -f "$name"; then
+              curl --fail --location --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$name"
+            fi
+            echo "$digest  $name" | sha256sum -c -
+            python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert all("/" not in p and not p.startswith(".") and p.endswith((".log",".json",".ndjson",".csv")) for p in z.namelist()); print(z.namelist())' "$name"
+          done <<'ROWS'
+          15917141078 r03-first-red.zip 57a9702b914d7fbf7aca5c4ca037813b55a7cea1dce63b1917aed28c9a4466b4
+          15916961804 r03-network-screen.zip bff1d45414e22e86f124210bb3f5c5244ca2893429166fb34f7f031c1ba09d42
+          15916987614 r03-native-pass.zip 91a97970196f366c0ba05399a7ed74b7a7c966e3b8bba65bad56560a24edc487
+          ROWS
+          sha256sum *.zip > SHA256SUMS
+          git add -- *.zip SHA256SUMS
+          if git diff --cached --quiet; then echo 'already preserved'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'evidence: preserve original public R03 RED, design and native PASS'
+          git push origin HEAD:refs/heads/rdte/world-substrate-evidence-r01-r02
