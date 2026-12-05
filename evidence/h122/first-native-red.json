@@ -1,0 +1,36 @@
+{
+  "schema": "h122-first-native-red/1",
+  "run_id": 47478604856,
+  "head": "d34cc091f56920eb5db5e0b3c6f5a6dd3154f17d",
+  "source_controls": "7/7 PASS",
+  "native": "2/2 FIRST_RED",
+  "replay": "Both original ZIPs downloaded; exact SHA256 matched provider; CRC clean; server.log and commands.json SHA256 independently matched each receipt.",
+  "cells": [
+    {
+      "age": "adult",
+      "artifact": 15915521385,
+      "zip_sha256": "aa8089618fa312a4e9aa216788a6bae0cbebfad867441e8cf2c0af711088baad",
+      "log_sha256": "7863dbf332ef85307f9aa060f0cff11f4b244d8df18d57f9df4cf80d5d5cfa5e",
+      "commands_sha256": "d16dc8ec41e2eaf358a9a06ae81d10199eb2fee9415cc5895560dea2b8dfe9eb"
+    },
+    {
+      "age": "baby",
+      "artifact": 15914448132,
+      "zip_sha256": "5deab5e132c4d3585a6cd43a7da512c0086fc107eac35d91bec214e0467d34f4",
+      "log_sha256": "28ef443257fd174386eb0909e4e2ebdb4da87b3a5f41215eb32fd3bbe9a998fb",
+      "commands_sha256": "29395801d6fef0ada32298e284b7f5306151bc3a03de66064c49f8598675cc3f"
+    }
+  ],
+  "common_observations": {
+    "exact_native_version": "26.3",
+    "protocol": 777,
+    "server_error": "No key layers in MapLike[{}]",
+    "native_unique_count_witnesses": 0,
+    "hit_markers": 0,
+    "miss_markers": 53,
+    "pre_post_UUID_Pos": "not obtained",
+    "missing_controls": "observed",
+    "duplicate_control": "not verified, duplicate-rejected marker insufficient"
+  },
+  "diagnosis": "Confirmed omission of generator-settings. Confirmed setup emitted summon feedback but no selector could resolve entity immediately. Asynchronous chunk/entity admission is a hypothesis, not a proven root cause yet. All apparent spatial misses inadmissible. Correct known flat-world settings; gate chunk readiness and independently verify entity count before sampling; guard age against absent target; independently gate duplicate control."
+}

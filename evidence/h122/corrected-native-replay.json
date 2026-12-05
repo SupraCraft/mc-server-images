@@ -1,0 +1,84 @@
+{
+  "schema": "h122-independent-artifact-replay/1",
+  "run_id": 47478843157,
+  "run_head": "7e46cfe9f55293ea8b094b4fefcf959eae15887f",
+  "source_blob": "f7a0d9bfbd9284104ccfef0be928d9bf2df09899",
+  "native_jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+  "status": "BOUNDED_PASS",
+  "source_controls": "7/7",
+  "native_treatments": "2/2",
+  "verified_selectors": 106,
+  "first_red_run": 47478604856,
+  "unintended_intermediate_run": 47478817476,
+  "workflow_manual_native_gate_commit": "ad31c5bcb6f7847021959e20ea619cf1b51c2f16",
+  "checks": [
+    "ZIP SHA-256 against provider metadata and CRC",
+    "commands/log hashes against receipt",
+    "independently regenerated 53-query plan per treatment in X-, X+, Z-, Z+, Y-, Y+ order",
+    "each exact selector command present once for HIT and MISS",
+    "each raw ONE marker and exclusive HIT/MISS in plan order",
+    "all 12 named controls unique and ordered",
+    "pre/post UUID and position identical",
+    "monotone transition brackets independently recomputed and equal receipts",
+    "no /ERROR] log lines"
+  ],
+  "position": "[0.5d, 70.0d, 0.5d]",
+  "interval_semantics": "last tested HIT, first tested MISS; horizontal applies to four faces",
+  "cases": [
+    {
+      "treatment": "adult",
+      "artifact_id": 15915238282,
+      "zip_sha256": "5b90f7fa5d7617eeb49e218d54cfac7c9a7073104fc62f5c3012be49a2506303",
+      "commands_sha256": "8a566550ef14cd6e9c28be4973714f00c55cf8f13b22f5c6ec882ba7c89eff31",
+      "log_sha256": "49a710fced3c0f3176805e2111f409fc65743fd4144810dd979f7fef83e979c7",
+      "receipt_sha256": "8aaabc10b273a3a0139a945f501c791d7d85301d18c0a33c7f910470207cb08a",
+      "hit_count": 33,
+      "miss_count": 20,
+      "hit_bitmap": "11111100011111100011111100011111100011000011111110000",
+      "horizontal": [
+        0.4,
+        0.5
+      ],
+      "bottom": [
+        -0.1,
+        0
+      ],
+      "top": [
+        1.1,
+        1.3
+      ],
+      "uuid": "[I; 916513676, 1907445687, -1992206871, -33154519]"
+    },
+    {
+      "treatment": "baby",
+      "artifact_id": 15914528141,
+      "zip_sha256": "87abe66f4a9766f7e6c9abb4532e24aaf2112f991179abe8e9c0c6cd9219e151",
+      "commands_sha256": "ddd35f9e2c7e15d748c76d70dc6db5cb4377a5d14e329fc1578c1b6eeba6346e",
+      "log_sha256": "6909e3e03286d6ecb5eadbbb2b0884eb11d51d013e2c0c6bb7d65358bfd3906f",
+      "receipt_sha256": "b5429bba46d35951782f8d60f03bafe87c8c31d23fa3a26479a9ddcaa330172c",
+      "hit_count": 22,
+      "miss_count": 31,
+      "hit_bitmap": "11110000011110000011110000011110000011000011110000000",
+      "horizontal": [
+        0.2,
+        0.3
+      ],
+      "bottom": [
+        -0.1,
+        0
+      ],
+      "top": [
+        0.5,
+        0.7
+      ],
+      "uuid": "[I; 468296705, 1000165191, -1552084159, -1516028239]"
+    }
+  ],
+  "limitations": [
+    "two stationary synthetic entities; selector transition brackets only",
+    "no independently measured native AABB, collision, traversal, or gameplay acceptance",
+    "corrected configuration and readiness changes are confounded, so async entity readiness causality not isolated",
+    "artifact replay is independent computation over downloaded native logs, not independent runner"
+  ],
+  "private_minutes": 0
+}
