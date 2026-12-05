@@ -1,0 +1,51 @@
+name: Parametric world intervention matrix (26.3)
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_parametric_intervention_263.py'
+      - '.github/workflows/parametric-world-intervention.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: parametric-world-intervention-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [command, function]
+        width: [5, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install pinned offline world adapter
+        run: python -m pip install --disable-pip-version-check amulet-core==1.9.49
+      - name: Run independent native world lifecycle cell
+        env:
+          ADAPTER: ${{ matrix.adapter }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/probe_parametric_intervention_263.py
+          python tools/probe_parametric_intervention_263.py --evidence probes/26.3-release-identity.json --adapter "$ADAPTER" --width "$WIDTH" --out "$RUNNER_TEMP/parametric/receipt.json"
+      - name: Retain public-safe receipt only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: parametric-${{ matrix.adapter }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/parametric/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
