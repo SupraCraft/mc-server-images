@@ -69,6 +69,12 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check cmake==4.1.2
+          # pip's isolated PEP517 environment hides the cmake Python module.
+          # Put the bundled native executable, not the Python launcher, first.
+          CMAKE_NATIVE_BIN="$(python -c 'import cmake; print(cmake.CMAKE_BIN_DIR)')"
+          test -x "$CMAKE_NATIVE_BIN/cmake"
+          export PATH="$CMAKE_NATIVE_BIN:$PATH"
+          test "$(command -v cmake)" = "$CMAKE_NATIVE_BIN/cmake"
           cmake --version
           g++ --version
           printf '#include <concepts>\nstatic_assert(std::integral<int>);\nint main(){}\n' > "$RUNNER_TEMP/cxx20.cpp"
