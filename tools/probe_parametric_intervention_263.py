@@ -245,11 +245,11 @@ def execute(evidence, adapter, width, receipt, offline):
                 verify_live(proc, log, bad, "LIVE_DEFECT")
                 receipt["live_defect_native_verified"] = True
             apply(proc, adapter, "repair", repair)
-            verify_live(proc, log, target, "REPAIRED", receipt)
+            verify_live(proc, log, target, "REPAIRED")
             require(stop_server(proc) == 0, "REPAIR_STOP")
             receipt["repaired_snapshot_hash"] = snapshot(world, root / "repaired", proc)
             if offline:
-                final = offline_read_verified(root / "repaired", target, "REPAIRED")
+                final = offline_read_verified(root / "repaired", target, "REPAIRED", receipt)
                 receipt["offline_final_digest"] = semantic_digest(final)
             else:
                 proc, log = launch(home, jar, evidence, "final", handles)
