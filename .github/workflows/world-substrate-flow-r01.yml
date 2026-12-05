@@ -5,6 +5,7 @@ on:
       - rdte/world-substrate-flow-r01
     paths:
       - .github/workflows/world-substrate-flow-r01.yml
+      - tools/probe_world_substrate_flow_r01.py
   workflow_dispatch:
 permissions:
   contents: read

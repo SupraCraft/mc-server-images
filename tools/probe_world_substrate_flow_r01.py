@@ -49,7 +49,7 @@ def oracle(proc, log, predicate, name, timeout=12):
 
 def inv(pos, present):
     if present:
-        return f'if data block {pos} Items[{{id:"minecraft:iron_ingot",count:1}}]'
+        return f'if data block {pos} Items[{{id:"minecraft:iron_ingot",count:1}}] unless data block {pos} Items[1]'
     return f"unless data block {pos} Items[0]"
 
 def state(c, enabled, source, dest):
@@ -95,6 +95,7 @@ def run(evidence_path, output):
             (root / "server.properties").write_text("\n".join([
                 "online-mode=false", "server-ip=127.0.0.1", f"server-port={PORT}",
                 "level-type=minecraft:flat", "level-seed=4242424242",
+                'generator-settings={"biome":"minecraft:plains","features":false,"lakes":false,"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]}',
                 "view-distance=3", "simulation-distance=3", "generate-structures=false",
                 "pause-when-empty-seconds=-1", "enable-rcon=false", "enable-query=false",
                 "sync-chunk-writes=true", "max-players=1", "spawn-protection=0", ""]))
@@ -106,6 +107,7 @@ def run(evidence_path, output):
                 try:
                     receipt["status"] = wait_server(proc, 777)
                     send(proc, "forceload add 0 0 15 15")
+                    receipt["chunk_ready"] = oracle(proc, logfile, "if loaded 0 70 0", "CHUNK_READY")
                     send(proc, "fill 0 69 0 15 69 15 minecraft:stone")
                     send(proc, "fill 0 70 0 15 73 15 minecraft:air")
                     for c in cells:
@@ -131,7 +133,8 @@ def run(evidence_path, output):
                         raise RuntimeError("nonzero shutdown")
                     if len(receipt["witnesses"]) != 36:
                         raise RuntimeError("incomplete witness set")
-                    if any("/ERROR]" in line for line in logfile.read_text(errors="replace").splitlines()):
+                    receipt["server_error_lines"] = [line for line in logfile.read_text(errors="replace").splitlines() if "/ERROR]" in line]
+                    if receipt["server_error_lines"]:
                         raise RuntimeError("server error log")
                     receipt["result"] = "PASS_BOUNDED"
                 finally:

@@ -1,0 +1,6 @@
+# R01 preserved first failures
+
+- Run 47480322608 failed provisioning: unresolved actions/setup-python pin. No native run. Other action pins individually resolved through GitHub API; corrected to runner Python 3.12.
+- Run 47480386587 (9d101d5016f7c10fc46e9ecb87c50ac9730d7912): exact Java 26.3 protocol 777; verified official server SHA256 d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64. All 36 expected base/treatment/recovery predicates returned exact unique raw console witnesses; result RED because [Worker-Main-1/ERROR]: No key layers in MapLike[{}]. Archive downloaded and CRC/hash checked; SHA256 6ecd40e2250e34e39cc562219e5944c4a88f338094a5e8e797030031c6ef29be; raw console SHA256 e686390e5bc818717965b08d2343af4e899aa73c6c46f33518624c6908ca634d. Artifact https://github.com/SupraCraft/mc-server-images/actions/runs/47480386587/artifacts/15915981200 . Not PASS. Correction reuses explicit generator-settings from already-qualified public H122 8f4823734098f86ebcf5a0b861356a925a90fd28; adds loaded-chunk witness and stricter one-item cardinality check, preserves 36 witness gate and zero error requirement.
+
+No player, multi-world, persistence, economy or product acceptance is claimed. One corrected bounded run; no retry-until-green.
