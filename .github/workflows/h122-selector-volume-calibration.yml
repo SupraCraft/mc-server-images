@@ -1,0 +1,47 @@
+name: H122 public selector-volume calibration
+on:
+  pull_request:
+    paths:
+      - 'tools/h122_selector_calibration.py'
+      - '.github/workflows/h122-selector-volume-calibration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h122-selector-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-controls:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/h122_selector_calibration.py --selftest
+  native-selector:
+    if: github.event.repository.private == false
+    needs: source-controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        age: [adult, baby]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: python3 -B tools/h122_selector_calibration.py --age ${{ matrix.age }} --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/h122-${{ matrix.age }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h122-selector-${{ matrix.age }}
+          path: ${{ runner.temp }}/h122-${{ matrix.age }}/
+          retention-days: 2
+          if-no-files-found: warn
