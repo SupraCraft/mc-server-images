@@ -29,7 +29,7 @@ def inventory(proc,log,item,count,label):
     send(proc,f"execute store result score #count rdte_inventory run clear {BOT} minecraft:{item} 0")
     verify(proc,log,f"execute if entity @a[name={BOT},gamemode=survival] if score #count rdte_inventory matches {count}",label)
 
-def execute(evidence,arm,receipt):
+def execute(evidence,arm,dig_face,receipt):
     info=evidence["artifact_version_json"]
     require(info["id"]=="26.3" and info["protocol_version"]==777,"VERSION")
     with tempfile.TemporaryDirectory(prefix="rdte-harvest-") as tmp:
@@ -61,7 +61,7 @@ def execute(evidence,arm,receipt):
             verify(proc,log,f"execute if block 0 70 4 minecraft:{resource} if block 2 70 4 minecraft:air if block 0 69 -4 minecraft:stone","BASELINE")
             receipt["fixture_prepared"]=True
             receipt["stage"]="spawn"
-            env=dict(os.environ,MC_PORT=str(PORT),RDTE_ARM=arm,RDTE_HANDSHAKE=str(rendezvous))
+            env=dict(os.environ,MC_PORT=str(PORT),RDTE_ARM=arm,RDTE_DIG_FACE=dig_face,RDTE_HANDSHAKE=str(rendezvous))
             with (root/"bot.log").open("w") as stream:
                 bot=subprocess.Popen(["node",str(Path(__file__).with_suffix(".js"))],
                                      env=env,stdout=stream,stderr=subprocess.STDOUT,text=True)
@@ -82,8 +82,21 @@ def execute(evidence,arm,receipt):
                 (rendezvous/"inspect").write_text("inspect\n")
                 if arm=="present":
                     receipt["stage"]="harvest"
+                    wait_file(rendezvous/"dig.ready",bot,45)
+                    receipt["dig_witness"]=json.loads(witness.read_text())
+                    try:
+                        verify(proc,log,"execute if block 0 70 4 minecraft:air","BROKEN")
+                        receipt["native_break_disposition"]="AIR_CONFIRMED"
+                    except RuntimeError:
+                        try:
+                            verify(proc,log,"execute if block 0 70 4 minecraft:oak_log","LOG_RETAINED")
+                            receipt["native_break_disposition"]="LOG_RETAINED"
+                        except RuntimeError:
+                            receipt["native_break_disposition"]="UNKNOWN"
+                        raise RuntimeError("NATIVE_BREAK_NOT_CONFIRMED")
+                    (rendezvous/"pickup").write_text("pickup\n")
+                    receipt["stage"]="pickup"
                     wait_file(rendezvous/"harvest.ready",bot,45)
-                    verify(proc,log,"execute if block 0 70 4 minecraft:air","BROKEN")
                     inventory(proc,log,"oak_log",1,"PICKUP")
                     inventory(proc,log,"oak_planks",0,"PRE_CRAFT")
                     receipt["native_harvest_inventory"]={"oak_log":1,"oak_planks":0}
@@ -146,12 +159,13 @@ def main():
     parser.add_argument("--evidence",type=Path,required=True)
     parser.add_argument("--out",type=Path,required=True)
     parser.add_argument("--arm",choices=("present","absent"),required=True)
+    parser.add_argument("--dig-face",choices=("auto","raycast"),default="auto")
     a=parser.parse_args()
-    receipt={"classification":"FAILED_OR_INCOMPLETE","stage":"setup","arm":a.arm,
+    receipt={"classification":"FAILED_OR_INCOMPLETE","stage":"setup","arm":a.arm,"dig_face":a.dig_face,
              "minecraft_version":"26.3","protocol":777,"preauthored_resource_fixture":True,
              "admin_player_inventory_grant":False,"admin_player_teleport":False,
              "human_engagement_tested":False,"complete_story_claimed":False}
-    try:execute(json.loads(a.evidence.read_text()),a.arm,receipt)
+    try:execute(json.loads(a.evidence.read_text()),a.arm,a.dig_face,receipt)
     except Exception as exc:
         receipt["failure_type"]=type(exc).__name__
         if isinstance(exc,RuntimeError) and str(exc).replace("_","").isalnum() and len(str(exc))<120:
