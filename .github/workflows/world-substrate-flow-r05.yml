@@ -1,0 +1,94 @@
+name: World substrate R05 finite capacity and routing
+on:
+  push:
+    branches:
+      - rdte/world-substrate-flow-r05
+    paths:
+      - '.github/workflows/world-substrate-flow-r05.yml'
+      - 'tools/probe_world_substrate_flow_r05.py'
+      - 'tools/screen_world_substrate_routing_r05.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-substrate-flow-r05
+  cancel-in-progress: false
+jobs:
+  design:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[r05-all]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/screen_world_substrate_routing_r05.py --out out/r05-routing
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r05-routing-model
+          path: out/r05-routing/
+          retention-days: 7
+          if-no-files-found: warn
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Static preflight and balanced factorial
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12), sys.version'
+          python3 -m py_compile tools/probe_world_substrate_flow_r05.py
+          PYTHONPATH=tools python3 -c 'from probe_world_substrate_flow_r05 import design,predicate,PHASES; from collections import Counter; c=design(); assert len(c)==12; assert set(Counter((a["capacity"],a["locked"]) for a in c).values())=={2}; [predicate(a,p) for a in c for p in PHASES]'
+      - name: Actual official server capacity and recovery
+        run: python3 tools/probe_world_substrate_flow_r05.py --evidence probes/26.3-release-identity.json --out out/r05-native
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r05-native
+          path: out/r05-native/
+          retention-days: 7
+          if-no-files-found: warn
+  preserve-r04:
+    if: github.ref_name == 'rdte/world-substrate-flow-r05' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[r05-all]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: rdte/world-substrate-evidence-r01-r02
+      - name: Preserve R04 original public-safe evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/world-substrate/r04
+          cd evidence/world-substrate/r04
+          while read -r id name digest; do
+            if ! test -f "$name"; then
+              curl --fail --location --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$name"
+            fi
+            echo "$digest  $name" | sha256sum -c -
+            python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert all("/" not in p and not p.startswith(".") and p.endswith((".log",".json",".ndjson",".csv")) for p in z.namelist()); print(z.namelist())' "$name"
+          done <<'ROWS'
+          15917431140 r04-native.zip 1b40a61e4eaa14019cfa7a538ab54e7a2bbbd58095ff89bcec7ab984ff7b031a
+          15917306493 r04-transition-model.zip dc42b16cb039f625761cbe7af201b81d19c5af1d3942a50a899d8852ea33a9ed
+          ROWS
+          sha256sum *.zip > SHA256SUMS
+          git add -- *.zip SHA256SUMS
+          if git diff --cached --quiet; then echo 'already preserved'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'evidence: preserve immutable original public R04 native and finite-model archives'
+          git push origin HEAD:refs/heads/rdte/world-substrate-evidence-r01-r02
