@@ -1,0 +1,48 @@
+name: H124 independent registry provenance
+on:
+  pull_request:
+    paths:
+      - 'tools/h124_registry_repro.py'
+      - '.github/workflows/h124-registry-provenance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: h124-registry-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  source-controls:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/h124_registry_repro.py --selftest
+  independent-registry-repro:
+    # Further official report generation is a deliberate experimental decision.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
+    needs: source-controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        replicate: [A, B]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: python3 -B tools/h124_registry_repro.py --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/h124-${{ matrix.replicate }}/receipt.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: h124-registry-${{ matrix.replicate }}
+          path: ${{ runner.temp }}/h124-${{ matrix.replicate }}/receipt.json
+          retention-days: 2
+          if-no-files-found: warn
