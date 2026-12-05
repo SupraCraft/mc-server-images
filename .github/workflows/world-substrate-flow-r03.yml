@@ -1,0 +1,103 @@
+name: World substrate R03 ordinary player and design screening
+on:
+  push:
+    branches:
+      - rdte/world-substrate-flow-r03
+    paths:
+      - '.github/workflows/world-substrate-flow-r03.yml'
+      - 'tools/probe_world_substrate_flow_r03.py'
+      - 'tools/probe_world_substrate_flow_r03_client.js'
+      - 'tools/screen_world_substrate_network_r03.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: world-substrate-flow-r03
+  cancel-in-progress: false
+jobs:
+  design:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 tools/screen_world_substrate_network_r03.py --out out/network-screen
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r03-network-screen
+          path: out/network-screen/
+          retention-days: 7
+          if-no-files-found: warn
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Static preflight
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12), sys.version'
+          python3 -m py_compile tools/probe_world_substrate_flow_r03.py
+          node --check tools/probe_world_substrate_flow_r03_client.js
+      - name: Reuse exact experimental Prismarine stack
+        run: |
+          bash tools/install_experimental_prismarine_26_3.sh "$RUNNER_TEMP/r03-prismarine"
+          echo "NODE_PATH=$RUNNER_TEMP/r03-prismarine/runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Real ordinary survival supply-depot actions
+        run: python3 tools/probe_world_substrate_flow_r03.py --evidence probes/26.3-release-identity.json --out out/substrate-r03
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r03-native-evidence
+          path: out/substrate-r03/
+          retention-days: 7
+          if-no-files-found: warn
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    if: github.ref_name == 'rdte/world-substrate-flow-r03'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: rdte/world-substrate-evidence-r01-r02
+      - name: Preserve exact original public-safe ZIPs by hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/world-substrate/r01-r02
+          cd evidence/world-substrate/r01-r02
+          while read -r id name digest; do
+            if ! test -f "$name"; then
+              curl --fail --location --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$name"
+            fi
+            echo "$digest  $name" | sha256sum -c -
+            python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert all("/" not in p and not p.startswith(".") and p.endswith((".log",".json")) for p in z.namelist()); print(z.namelist())' "$name"
+          done <<'ROWS'
+          15915981200 r01-red.zip 6ecd40e2250e34e39cc562219e5944c4a88f338094a5e8e797030031c6ef29be
+          15915214264 r01-pass.zip b9622886b0f1899a0b5da16e72c906e2103083717e91a18188cbe3919a41fa81
+          15916486631 r02-native.zip 8a71ba901ba9a319e6a708a45435ea7f11add7a311b4d41ed26a300d88005262
+          15916348729 r02-strict-replay.zip bb90d1aae48378cd263938862df57b66732768460de7d296a9473a853b85d256
+          ROWS
+          sha256sum *.zip > SHA256SUMS
+          git add -- *.zip SHA256SUMS
+          if git diff --cached --quiet; then echo 'already preserved'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'evidence: preserve immutable original public R01/R02 qualification archives'
+          git push origin HEAD:refs/heads/rdte/world-substrate-evidence-r01-r02
