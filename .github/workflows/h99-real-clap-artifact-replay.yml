@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'tools/replay_real_clap_artifact_h99.py'
+      - 'tools/temporal_audio_reference_h109.py'
+      - 'tests/test_h109_temporal_audio_reference.py'
       - 'tools/adapt_clap_h98_to_critic_score.py'
       - 'tools/score_critic_interview_h97.py'
       - 'tests/test_h99_real_artifact_ingest.py'
@@ -95,3 +97,30 @@ jobs:
           path: ${{ runner.temp }}/h99-replay/replay-receipt.json
           retention-days: 2
           if-no-files-found: warn
+
+  h109-temporal-reference:
+    # Bounded deterministic signal processing only, no inference or archived ZIP download.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Acquire pinned numeric fixture dependency
+        run: python -m pip install --disable-pip-version-check 'numpy==1.26.4'
+      - name: Replay exact PCM reference and adverse controls
+        run: python -B -m unittest discover -s tests -p 'test_h109_temporal_audio_reference.py' -v
+      - name: Emit exploratory first-RED and ablation receipt
+        run: |
+          mkdir -p "$RUNNER_TEMP/h109-reference"
+          python -B tools/temporal_audio_reference_h109.py --out "$RUNNER_TEMP/h109-reference/receipt.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: h109-synthetic-temporal-reference
+          path: ${{ runner.temp }}/h109-reference/receipt.json
+          retention-days: 3
+          if-no-files-found: error

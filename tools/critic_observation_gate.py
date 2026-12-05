@@ -92,6 +92,16 @@ def accept(media, response):
     if kind not in ("image", "video", "audio") or not isinstance(tracks, list) or not tracks or len(tracks) > 2 or any(type(t) is not str or t not in ("video", "audio") for t in tracks) or len(set(tracks)) != len(tracks):
         raise ValueError("INVALID_MEDIA_KIND_OR_TRACKS")
     duration_ms = media.get("duration_ms")
+    # Reject contradictory kind/track and non-finite/non-integral duration
+    # claims even for abstention. JSON NaN/Infinity otherwise bypass t > duration.
+    if kind == "audio" and set(tracks) != {"audio"}:
+        raise ValueError("AUDIO_ONLY_RECEIPT")
+    if kind == "image" and set(tracks) != {"video"}:
+        raise ValueError("IMAGE_ONLY_RECEIPT")
+    if kind == "video" and "video" not in tracks:
+        raise ValueError("VIDEO_TRACK_ABSENT")
+    if kind != "image" and (type(duration_ms) is not int or duration_ms <= 0):
+        raise ValueError("INVALID_TEMPORAL_DURATION")
     for idx, item in enumerate(observations):
         if not isinstance(item, dict):
             raise ValueError("INVALID_OBSERVATION")

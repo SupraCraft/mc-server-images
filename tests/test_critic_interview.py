@@ -165,6 +165,26 @@ class EvidenceGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "AUDIO_ONLY_RECEIPT"):
             accept(self.media, self.response)
 
+    def test_nonintegral_nonpositive_and_nonfinite_duration_refused(self):
+        for duration in (None, True, 0, -1, 2000.0, float("nan"), float("inf"), "2000"):
+            with self.subTest(duration=duration):
+                self.media["duration_ms"] = duration
+                with self.assertRaisesRegex(ValueError, "INVALID_TEMPORAL_DURATION"):
+                    accept(self.media, self.response)
+
+    def test_contradictory_receipt_refused_even_on_abstention(self):
+        self.response.update(disposition="abstain", observations=[],
+                             uncertainty="Insufficient temporal evidence to identify events.")
+        for kind, tracks, error in (
+            ("audio", ["audio", "video"], "AUDIO_ONLY_RECEIPT"),
+            ("image", ["audio", "video"], "IMAGE_ONLY_RECEIPT"),
+            ("video", ["audio"], "VIDEO_TRACK_ABSENT"),
+        ):
+            with self.subTest(kind=kind, tracks=tracks):
+                self.media.update(kind=kind, tracks=tracks)
+                with self.assertRaisesRegex(ValueError, error):
+                    accept(self.media, self.response)
+
     def test_authentication_forgery_refused(self):
         self.media["stock_client_verified"] = True
         with self.assertRaisesRegex(ValueError, "AUTHORITY_CLAIM_UNTRUSTED"):
