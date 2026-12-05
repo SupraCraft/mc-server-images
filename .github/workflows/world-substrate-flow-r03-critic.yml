@@ -1,0 +1,74 @@
+name: World substrate R03 offline critic and evidence retention
+on:
+  push:
+    branches:
+      - rdte/world-substrate-flow-r03-critic
+    paths:
+      - '.github/workflows/world-substrate-flow-r03-critic.yml'
+      - 'tools/replay_world_substrate_flow_r03_strict.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: '15916987614'
+          run-id: '47482716656'
+          github-token: ${{ github.token }}
+          path: out/r03
+          digest-mismatch: error
+      - name: Replay immutable evidence and adversarial mutations
+        run: python3 tools/replay_world_substrate_flow_r03_strict.py --out out/r03
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r03-strict-replay
+          path: out/r03/strict-replay.json
+          retention-days: 7
+          if-no-files-found: warn
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    if: github.ref_name == 'rdte/world-substrate-flow-r03-critic'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: rdte/world-substrate-evidence-r01-r02
+      - name: Archive exact public-safe R03 evidence, including first RED
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/world-substrate/r03
+          cd evidence/world-substrate/r03
+          while read -r id name digest; do
+            if ! test -f "$name"; then
+              curl --fail --location --silent --show-error \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" -o "$name"
+            fi
+            echo "$digest  $name" | sha256sum -c -
+            python3 -c 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; assert all("/" not in p and not p.startswith(".") and p.endswith((".log",".json",".ndjson",".csv")) for p in z.namelist()); print(z.namelist())' "$name"
+          done <<'ROWS'
+          15917141078 r03-first-red.zip 57a9702b914d7fbf7aca5c4ca037813b55a7cea1dce63b1917aed28c9a4466b4
+          15916987614 r03-native-pass.zip 91a97970196f366c0ba05399a7ed74b7a7c966e3b8bba65bad56560a24edc487
+          15916961804 r03-network-screen.zip bff1d45414e22e86f124210bb3f5c5244ca2893429166fb34f7f031c1ba09d42
+          ROWS
+          sha256sum *.zip > SHA256SUMS
+          git add -- *.zip SHA256SUMS
+          if git diff --cached --quiet; then echo 'already preserved'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'evidence: preserve immutable R03 design/native positive and first RED'
+          git push origin HEAD:refs/heads/rdte/world-substrate-evidence-r01-r02
