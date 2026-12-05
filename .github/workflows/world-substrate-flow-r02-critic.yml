@@ -1,0 +1,37 @@
+name: World substrate R02 offline critic
+on:
+  push:
+    branches:
+      - rdte/world-substrate-flow-r02-critic
+    paths:
+      - '.github/workflows/world-substrate-flow-r02-critic.yml'
+      - 'tools/replay_world_substrate_flow_r02_strict.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          artifact-ids: '15916486631'
+          run-id: '47481503692'
+          github-token: ${{ github.token }}
+          path: out/r02
+          digest-mismatch: error
+      - name: Replay immutable evidence and red-team controls
+        run: python3 tools/replay_world_substrate_flow_r02_strict.py --out out/r02
+      - name: Preserve strict replay
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: r02-strict-replay
+          path: out/r02/strict-replay.json
+          retention-days: 7
+          if-no-files-found: warn
