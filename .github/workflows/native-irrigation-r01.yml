@@ -1,0 +1,42 @@
+name: Native irrigation R01
+on:
+  push:
+    branches:
+      - rdte/native-irrigation-r01
+    paths:
+      - '.github/workflows/native-irrigation-r01.yml'
+      - 'tools/probe_native_irrigation_r01.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-irrigation-r01
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Static factorial screening
+        run: |
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12), sys.version'
+          python3 -m py_compile tools/probe_native_irrigation_r01.py
+          PYTHONPATH=tools python3 -c 'from probe_native_irrigation_r01 import design,validate; validate(design())'
+      - name: Native hydration, interruption and recovery
+        run: python3 tools/probe_native_irrigation_r01.py --evidence probes/26.3-release-identity.json --out out/native-irrigation-r01
+      - name: Retain original evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-irrigation-r01
+          path: out/native-irrigation-r01/
+          retention-days: 7
+          if-no-files-found: warn
