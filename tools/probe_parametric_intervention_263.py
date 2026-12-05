@@ -9,10 +9,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-import amulet
-from amulet.api.block import Block
 from minecraft_world_agent import tree_hash
-from probe_amulet_26_3 import DIMENSION, GAME_VERSION, block_name
 from probe_core_restoration_datapack_26_3 import send, stop_server, wait_for_predicate
 from qualify_vanilla_world_artifact_activation_263 import launch, server_config
 from smoke_vanilla_runtime import download_verified_server
@@ -97,6 +94,8 @@ def verify_live(proc, log, cells, label):
 
 
 def read_offline(path, coords):
+    import amulet
+    from probe_amulet_26_3 import DIMENSION, GAME_VERSION, block_name
     level = amulet.load_level(str(path))
     try:
         require((26, 3, 0) in [tuple(v) for v in
@@ -108,6 +107,9 @@ def read_offline(path, coords):
 
 
 def edit_offline(path, coord, block):
+    import amulet
+    from amulet.api.block import Block
+    from probe_amulet_26_3 import DIMENSION, GAME_VERSION
     level = amulet.load_level(str(path))
     try:
         level.set_version_block(*coord, DIMENSION, GAME_VERSION,
@@ -134,7 +136,7 @@ def offline_read_verified(path, expected, label):
     return observed
 
 
-def execute(evidence, adapter, width, receipt):
+def execute(evidence, adapter, width, receipt, offline):
     info = evidence["artifact_version_json"]
     require(info["id"] == VERSION and info["protocol_version"] == PROTOCOL, "VERSION")
     baseline, target, defect = layout(width)
@@ -176,12 +178,14 @@ def execute(evidence, adapter, width, receipt):
             receipt["live_baseline_verified"] = True
             require(stop_server(proc) == 0, "BASELINE_STOP")
             receipt["baseline_snapshot_hash"] = snapshot(world, root / "baseline", proc)
-            observed = offline_read_verified(root / "baseline", baseline, "BASELINE")
-            receipt["observed_baseline_digest"] = semantic_digest(observed)
+            if offline:
+                observed = offline_read_verified(root / "baseline", baseline, "BASELINE")
+                receipt["offline_baseline_digest"] = semantic_digest(observed)
 
             receipt["stage"] = "intervene"
             proc, log = launch(home, jar, evidence, "live", handles)
             verify_live(proc, log, baseline, "RESTART_BASELINE")
+            receipt["baseline_restart_verified"] = True
             apply(proc, adapter, "intervene", change)
             verify_live(proc, log, target, "INTERVENED")
             # Repeat identical semantic action: require same observable world state.
@@ -190,34 +194,52 @@ def execute(evidence, adapter, width, receipt):
             receipt["repeat_state_equal"] = True
             require(stop_server(proc) == 0, "INTERVENTION_STOP")
             receipt["target_snapshot_hash"] = snapshot(world, root / "after", proc)
-            actual = offline_read_verified(root / "after", target, "TARGET")
-            receipt["observed_target_digest"] = semantic_digest(actual)
-            receipt["observed_delta_cells"] = len(delta(observed, actual))
-            require(delta(observed, actual) == change, "UNEXPECTED_AUTHORED_DELTA")
-
-            receipt["stage"] = "offline_defect"
-            require(proc.poll() == 0, "OFFLINE_EDIT_WHILE_RUNNING")
-            edit_offline(world, defect, bad[defect])
-            faulty = offline_read_verified(world, bad, "FAULT")
-            require(delta(target, faulty) == {defect: bad[defect]}, "DEFECT_NOT_LOCALIZED")
-            receipt["posthoc_detected_delta_cells"] = len(delta(target, faulty))
-            receipt["posthoc_defect_detected"] = True
+            if offline:
+                actual = offline_read_verified(root / "after", target, "TARGET")
+                receipt["offline_target_digest"] = semantic_digest(actual)
+                receipt["observed_delta_cells"] = len(delta(observed, actual))
+                require(delta(observed, actual) == change, "UNEXPECTED_AUTHORED_DELTA")
+                receipt["stage"] = "offline_defect"
+                require(proc.poll() == 0, "OFFLINE_EDIT_WHILE_RUNNING")
+                edit_offline(world, defect, bad[defect])
+                faulty = offline_read_verified(world, bad, "FAULT")
+                require(delta(target, faulty) == {defect: bad[defect]}, "DEFECT_NOT_LOCALIZED")
+                receipt["posthoc_detected_delta_cells"] = len(delta(target, faulty))
+                receipt["posthoc_defect_detected"] = True
 
             receipt["stage"] = "restart_repair"
             proc, log = launch(home, jar, evidence, "repair", handles)
-            verify_live(proc, log, bad, "DEFECT_PERSISTS")
-            receipt["offline_edit_native_verified"] = True
+            if offline:
+                verify_live(proc, log, bad, "DEFECT_PERSISTS")
+                receipt["offline_edit_native_verified"] = True
+            else:
+                verify_live(proc, log, target, "RESTART_TARGET")
+                receipt["target_restart_verified"] = True
+                # Independent online path: exercise defect and repair without
+                # depending on the optional stopped-world editor.
+                for command in commands({defect: bad[defect]}):
+                    send(proc, command)
+                verify_live(proc, log, bad, "LIVE_DEFECT")
+                receipt["live_defect_native_verified"] = True
             apply(proc, adapter, "repair", repair)
             verify_live(proc, log, target, "REPAIRED")
             require(stop_server(proc) == 0, "REPAIR_STOP")
             receipt["repaired_snapshot_hash"] = snapshot(world, root / "repaired", proc)
-            final = offline_read_verified(root / "repaired", target, "REPAIRED")
-            receipt["final_digest"] = semantic_digest(final)
+            if offline:
+                final = offline_read_verified(root / "repaired", target, "REPAIRED")
+                receipt["offline_final_digest"] = semantic_digest(final)
+            else:
+                proc, log = launch(home, jar, evidence, "final", handles)
+                verify_live(proc, log, target, "RESTART_REPAIRED")
+                receipt["repaired_restart_verified"] = True
+                require(stop_server(proc) == 0, "FINAL_STOP")
+            receipt["verified_target_contract_digest"] = semantic_digest(target)
             require(tree_hash(root / "baseline") == receipt["baseline_snapshot_hash"]
                     and tree_hash(root / "after") == receipt["target_snapshot_hash"],
                     "RETAINED_SNAPSHOT_DRIFT")
             receipt["retained_snapshots_unchanged"] = True
-            receipt["classification"] = "PASS_BOUNDED_WORLD_INTERVENTION"
+            receipt["classification"] = ("PASS_BOUNDED_OFFLINE_INTERVENTION" if offline
+                                         else "PASS_BOUNDED_NATIVE_INTERVENTION")
             receipt["stage"] = "complete"
         finally:
             for proc, stream in handles:
@@ -240,13 +262,15 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--adapter", choices=["command", "function"], required=True)
     parser.add_argument("--width", type=int, choices=[5, 7], required=True)
+    parser.add_argument("--offline", action="store_true")
     a = parser.parse_args()
     receipt = {"classification": "FAILED_OR_INCOMPLETE", "stage": "setup",
                "adapter": a.adapter, "width": a.width, "minecraft_version": VERSION,
-               "protocol": PROTOCOL, "human_engagement_tested": False,
+               "protocol": PROTOCOL, "offline_adapter_requested": a.offline,
+               "human_engagement_tested": False,
                "player_equivalence_tested": False, "native_worldgen_comparison": False}
     try:
-        execute(json.loads(a.evidence.read_text()), a.adapter, a.width, receipt)
+        execute(json.loads(a.evidence.read_text()), a.adapter, a.width, receipt, a.offline)
     except Exception as exc:
         receipt["failure_type"] = type(exc).__name__
         # Only bounded fixture labels, never server logs or filesystem content.
@@ -255,7 +279,8 @@ def main():
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
     print(json.dumps(receipt, sort_keys=True))
-    return 0 if receipt["classification"] == "PASS_BOUNDED_WORLD_INTERVENTION" else 1
+    return 0 if receipt["classification"] in ("PASS_BOUNDED_NATIVE_INTERVENTION",
+                                             "PASS_BOUNDED_OFFLINE_INTERVENTION") else 1
 
 
 if __name__ == "__main__":
