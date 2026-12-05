@@ -4,10 +4,22 @@ const mineflayer=require('mineflayer')
 const {Vec3}=require('vec3')
 const root=process.env.RDTE_HANDSHAKE
 const arm=process.env.RDTE_ARM
+const digFace=process.env.RDTE_DIG_FACE||'auto'
 if(!root||!['present','absent'].includes(arm))throw new Error('fixture arguments')
 const bot=mineflayer.createBot({host:'127.0.0.1',port:Number(process.env.MC_PORT),username:'SupraCraftProbe',auth:'offline',version:'26.3'})
-const result={arm,stage:'connect',requested_version:'26.3',positions:[],actions:[],mineflayer_version:require('mineflayer/package.json').version}
+const result={arm,dig_face:digFace,wire_dig:[],wire_feedback:[],stage:'connect',requested_version:'26.3',positions:[],actions:[],mineflayer_version:require('mineflayer/package.json').version}
 let done=false
+const started=Date.now()
+const rawWrite=bot._client.write
+bot._client.write=function(name,data){
+  if(name==='block_dig'&&result.wire_dig.length<20)result.wire_dig.push({elapsed_ms:Date.now()-started,status:data.status,face:data.face,sequence:data.sequence,location:data.location})
+  return rawWrite.call(this,name,data)
+}
+bot._client.on('packet',(data,meta)=>{
+  if(result.wire_feedback.length>=40)return
+  if(meta.name==='acknowledge_player_digging')result.wire_feedback.push({elapsed_ms:Date.now()-started,name:meta.name,sequence:data.sequenceId})
+  else if(meta.name==='block_change'&&data.location&&data.location.x===0&&data.location.y===70&&data.location.z===4)result.wire_feedback.push({elapsed_ms:Date.now()-started,name:meta.name,location:data.location,type:data.type})
+})
 function save(){const p=path.join(root,'bot.json');fs.writeFileSync(p+'.tmp',JSON.stringify(result));fs.renameSync(p+'.tmp',p)}
 function finish(code){if(done)return;done=true;bot.clearControlStates();save();try{bot.quit('fixture complete')}catch{};setTimeout(()=>process.exit(code),250)}
 function mark(n){save();fs.writeFileSync(path.join(root,n),'ready\n')}
@@ -25,7 +37,7 @@ async function walk(x,z){
       bot.setControlState('forward',true)
       await bot.waitForTicks(2)
     }
-    throw new Error('walking timeout')
+    position('walk_timeout');throw new Error('walking timeout')
   }finally{bot.clearControlStates()}
 }
 async function gate(name){await until(()=>fs.existsSync(path.join(root,name)),name+' timeout')}
@@ -45,9 +57,12 @@ try{
   }
   if(!resource||resource.name!=='oak_log')throw new Error('missing oak log')
   result.stage='harvest';result.actions.push('dig')
-  await bot.dig(resource,true)
-  await until(()=>at(0,70,4)==='air','break not observed')
-  await walk(0.5,4.5);position('pickup')
+  result.dig_time_ms=bot.digTime(resource);result.on_ground_before_dig=bot.entity.onGround
+  const digStart=Date.now();await bot.dig(resource,true,digFace)
+  result.dig_elapsed_ms=Date.now()-digStart
+  result.client_after_dig=at(0,70,4)
+  position('dig_returned');mark('dig.ready');await gate('pickup')
+  result.stage='pickup';await walk(0.5,4.5);position('pickup')
   await until(()=>count('oak_log')===1,'pickup not observed')
   result.harvested=count('oak_log');mark('harvest.ready');await gate('craft')
   result.stage='craft';const item=bot.registry.itemsByName.oak_planks
