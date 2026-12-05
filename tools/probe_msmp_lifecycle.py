@@ -62,6 +62,11 @@ class Observer:
             raise ValueError("unexpected RPC message shape")
         if "method" in message and "id" not in message:
             self.events.append(message["method"])
+            if self.receipt is not None:
+                samples = self.receipt.setdefault("notification_samples", [])
+                encoded = json.dumps(message)
+                if len(samples) < 40 and len(encoded) < 12000 and self.secret not in encoded:
+                    samples.append(message)
         return message
 
     def call(self, method, explicit_params=True):
@@ -112,6 +117,12 @@ def error_code(response):
     if not isinstance(error, dict) and isinstance(response.get("result"), dict):
         error = response["result"].get("error")
     return error.get("code") if isinstance(error, dict) else None
+
+
+def pre_initialization_rejection(response, method):
+    error = response.get("error")
+    return (isinstance(error, dict) and error.get("code") == -32600
+            and error.get("data") == "Method cannot be dispatched pre server initialization: " + method)
 
 
 def console(proc, command):
@@ -172,6 +183,9 @@ def probe(evidence, receipt):
                     raise ValueError("secret in discovery payload")
                 receipt["discovery"] = schema
                 receipt["discovery_sha256"] = hashlib.sha256(canonical(schema)).hexdigest()
+                receipt["management_protocol_version"] = schema.get("info", {}).get("version")
+                if receipt["management_protocol_version"] != "3.1.0":
+                    raise RuntimeError("unexpected management protocol version for this 26.3 probe")
 
                 # Discovery is not readiness. Observe the actual status and probe one
                 # harmless read-only method when the server is demonstrably pre-ready.
@@ -182,19 +196,35 @@ def probe(evidence, receipt):
                     response = obs.call(STATUS, explicit_params=explicit_params)
                     ready = state(response)
                     if ready is None:
-                        # Differentiate omitted parameters from explicit empty array;
-                        # neither an error nor an unknown shape constitutes readiness.
+                        # The observed 26.3 initialization gate precedes started=false.
+                        # The exact native error is evidence; generic failures are not.
+                        if pre_initialization_rejection(response, STATUS):
+                            receipt["pre_initialization_status_denied"] = True
+                            if not receipt["pre_initialization_players_denied"]:
+                                other = obs.call(PLAYERS)
+                                if pre_initialization_rejection(other, PLAYERS):
+                                    receipt["pre_initialization_players_denied"] = True
+                                else:
+                                    receipt["pre_initialization_players_probe_not_denied"] = True
                         explicit_params = not explicit_params
-                        time.sleep(.25)
+                        time.sleep(.15)
                         continue
                     if ready:
                         receipt["ready_status_observed"] = True
                         break
                     receipt["pre_ready_status_observed"] = True
-                    if receipt["pre_ready_read_error_code"] is None:
+                    if not receipt["pre_ready_players_probe_done"]:
                         other = obs.call(PLAYERS)
-                        # Record the observed code only. It may have raced readiness.
+                        receipt["pre_ready_players_probe_done"] = True
                         receipt["pre_ready_read_error_code"] = error_code(other)
+                        # Bracket the read. A started=false observation alone does not
+                        # prove the adjacent read occurred before gameplay readiness.
+                        after = obs.call(STATUS, explicit_params=explicit_params)
+                        receipt["pre_ready_players_bracketed"] = state(after) is False
+                        receipt["pre_ready_players_result_observed"] = "result" in other
+                        if state(after) is True:
+                            receipt["ready_status_observed"] = True
+                            break
                     time.sleep(.15)
                 if not receipt["ready_status_observed"]:
                     raise RuntimeError("server never reached ready state")
@@ -268,7 +298,8 @@ def probe(evidence, receipt):
     # Missing observation is incomplete, not evidence that the feature is absent.
     receipt["classification"] = ("PASS_OBSERVED_LIFECYCLE"
         if receipt["pre_ready_status_observed"]
-        and receipt["pre_ready_read_error_code"] is not None
+        and receipt["pre_initialization_status_denied"]
+        and receipt["pre_initialization_players_denied"]
         and "minecraft:notification/server/saved" in receipt["save_notifications"]
         and "minecraft:notification/server/stopping" in receipt["stop_notifications"]
         else "PARTIAL_OBSERVATION")
@@ -289,6 +320,12 @@ def main():
         "notifications": [], "temporary_process_cleaned": False,
         "management_mutation_issued": False, "tls_disabled_loopback_only": True,
         "stage": "setup",
+        "pre_initialization_status_denied": False,
+        "pre_initialization_players_denied": False,
+        "pre_initialization_players_probe_not_denied": False,
+        "pre_ready_players_probe_done": False,
+        "pre_ready_players_bracketed": False,
+        "pre_ready_players_result_observed": False,
     }
     try:
         probe(evidence, receipt)
