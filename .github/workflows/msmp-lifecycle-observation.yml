@@ -1,0 +1,40 @@
+name: Vanilla MSMP lifecycle observation
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_msmp_lifecycle.py'
+      - '.github/workflows/msmp-lifecycle-observation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: msmp-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  observer:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install pinned WebSocket client
+        run: python3 -m pip install websocket-client==1.8.0
+      - name: Observe disposable verified vanilla 26.3
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/probe_msmp_lifecycle.py
+          python3 tools/probe_msmp_lifecycle.py --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/msmp-observation/receipt.json"
+      - name: Retain sanitized evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: msmp-26.3-observation
+          path: ${{ runner.temp }}/msmp-observation/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
