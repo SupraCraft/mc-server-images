@@ -128,11 +128,34 @@ def snapshot(world, dest, proc):
     return before
 
 
-def offline_read_verified(path, expected, label):
+def file_manifest(path):
+    return {p.relative_to(path).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in path.rglob("*") if p.is_file()}
+
+
+def offline_read_verified(path, expected, label, receipt):
+    # Amulet's open/close can mutate files even without a block edit.
+    # Inspect a disposable fork, never the retained snapshot or active world.
     before = tree_hash(path)
-    observed = read_offline(path, expected)
-    require(tree_hash(path) == before, "READ_ONLY_CHANGED_" + label)
-    require(observed == expected, "OFFLINE_STATE_" + label)
+    with tempfile.TemporaryDirectory(prefix="rdte-inspect-") as temp:
+        scratch = Path(temp) / "world"
+        shutil.copytree(path, scratch)
+        require(tree_hash(scratch) == before, "INSPECTION_COPY_DRIFT_" + label)
+        files_before = file_manifest(scratch)
+        observed = read_offline(scratch, expected)
+        files_after = file_manifest(scratch)
+        changed = sorted(p for p in files_before.keys() & files_after.keys()
+                         if files_before[p] != files_after[p])
+        added = sorted(files_after.keys() - files_before.keys())
+        removed = sorted(files_before.keys() - files_after.keys())
+        receipt.setdefault("inspection_side_effects", {})[label] = {
+            "changed": changed, "added": added, "removed": removed,
+            "changed_content_hashes": {p: [files_before[p], files_after[p]]
+                                       for p in changed},
+        }
+        receipt["inspection_source_custody"] = tree_hash(path) == before
+        require(receipt["inspection_source_custody"], "INSPECTION_SOURCE_DRIFT_" + label)
+        require(observed == expected, "OFFLINE_STATE_" + label)
     return observed
 
 
@@ -179,7 +202,7 @@ def execute(evidence, adapter, width, receipt, offline):
             require(stop_server(proc) == 0, "BASELINE_STOP")
             receipt["baseline_snapshot_hash"] = snapshot(world, root / "baseline", proc)
             if offline:
-                observed = offline_read_verified(root / "baseline", baseline, "BASELINE")
+                observed = offline_read_verified(root / "baseline", baseline, "BASELINE", receipt)
                 receipt["offline_baseline_digest"] = semantic_digest(observed)
 
             receipt["stage"] = "intervene"
@@ -195,14 +218,14 @@ def execute(evidence, adapter, width, receipt, offline):
             require(stop_server(proc) == 0, "INTERVENTION_STOP")
             receipt["target_snapshot_hash"] = snapshot(world, root / "after", proc)
             if offline:
-                actual = offline_read_verified(root / "after", target, "TARGET")
+                actual = offline_read_verified(root / "after", target, "TARGET", receipt)
                 receipt["offline_target_digest"] = semantic_digest(actual)
                 receipt["observed_delta_cells"] = len(delta(observed, actual))
                 require(delta(observed, actual) == change, "UNEXPECTED_AUTHORED_DELTA")
                 receipt["stage"] = "offline_defect"
                 require(proc.poll() == 0, "OFFLINE_EDIT_WHILE_RUNNING")
                 edit_offline(world, defect, bad[defect])
-                faulty = offline_read_verified(world, bad, "FAULT")
+                faulty = offline_read_verified(world, bad, "FAULT", receipt)
                 require(delta(target, faulty) == {defect: bad[defect]}, "DEFECT_NOT_LOCALIZED")
                 receipt["posthoc_detected_delta_cells"] = len(delta(target, faulty))
                 receipt["posthoc_defect_detected"] = True
@@ -222,7 +245,7 @@ def execute(evidence, adapter, width, receipt, offline):
                 verify_live(proc, log, bad, "LIVE_DEFECT")
                 receipt["live_defect_native_verified"] = True
             apply(proc, adapter, "repair", repair)
-            verify_live(proc, log, target, "REPAIRED")
+            verify_live(proc, log, target, "REPAIRED", receipt)
             require(stop_server(proc) == 0, "REPAIR_STOP")
             receipt["repaired_snapshot_hash"] = snapshot(world, root / "repaired", proc)
             if offline:
