@@ -21,7 +21,8 @@ jobs:
           persist-credentials: false
       - run: python3 -B tools/h122_selector_calibration.py --selftest
   native-selector:
-    if: github.event.repository.private == false
+    # Native reruns require an explicit experimental decision, not a PR update.
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == false
     needs: source-controls
     runs-on: ubuntu-24.04
     timeout-minutes: 12
