@@ -1,0 +1,52 @@
+name: H111 adaptive temporal reference DOE (public free-tier)
+on:
+  pull_request:
+    paths:
+      - 'tools/temporal_acoustic_h111.py'
+      - 'tools/temporal_visual_h111.py'
+      - 'tools/temporal_clock_h111.py'
+      - 'tools/experiment_temporal_h111.py'
+      - 'tools/temporal_event_primitives_h110.py'
+      - 'tools/experiment_temporal_h110.py'
+      - 'tests/test_h111_temporal_adaptive.py'
+      - 'docs/h111-temporal-adaptive-doe.md'
+      - '.github/workflows/h111-temporal-adaptive.yml'
+permissions:
+  contents: read
+concurrency:
+  group: h111-temporal-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  experiment:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: audio
+            tests: AudioTests
+          - lane: visual
+            tests: VisualTests
+          - lane: clock
+            tests: ClockTests
+    env:
+      LANE: ${{ matrix.lane }}
+      TEST_CLASS: ${{ matrix.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: First frozen treatment execution
+        run: python3 -B tools/experiment_temporal_h111.py --lane "$LANE" --out "$RUNNER_TEMP/h111-$LANE"
+      - name: Source and refusal falsifiers
+        working-directory: tests
+        run: python3 -B -m unittest -v "test_h111_temporal_adaptive.$TEST_CLASS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && !cancelled()
+        with:
+          name: h111-temporal-${{ matrix.lane }}
+          path: ${{ runner.temp }}/h111-${{ matrix.lane }}/
+          retention-days: 3
+          if-no-files-found: error
