@@ -19,17 +19,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c61a1
-        with:
-          python-version: '3.12'
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with:
           distribution: temurin
           java-version: '25'
       - name: Static design screening
         run: |
-          python -m py_compile tools/probe_world_substrate_flow_r01.py
-          PYTHONPATH=tools python - <<'PY'
+          python3 -c 'import sys; assert sys.version_info[:2] == (3,12), sys.version'
+          python3 -m py_compile tools/probe_world_substrate_flow_r01.py
+          PYTHONPATH=tools python3 - <<'PY'
           from collections import Counter
           from probe_world_substrate_flow_r01 import design
           cells = design()
@@ -39,7 +37,7 @@ jobs:
           assert len({p for c in cells for p in (c['hopper'],c['barrel'],c['power'])}) == 36
           PY
       - name: One exact-version public disposable world
-        run: python tools/probe_world_substrate_flow_r01.py --evidence probes/26.3-release-identity.json --out out/substrate-flow-r01
+        run: python3 tools/probe_world_substrate_flow_r01.py --evidence probes/26.3-release-identity.json --out out/substrate-flow-r01
       - name: Publish compact receipt and raw console
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
