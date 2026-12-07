@@ -40,7 +40,18 @@ async function walk(x,z){
     position('walk_timeout');throw new Error('walking timeout')
   }finally{bot.clearControlStates()}
 }
-async function gate(name){await until(()=>fs.existsSync(path.join(root,name)),name+' timeout')}
+async function gate(name,timeout=30000){await until(()=>fs.existsSync(path.join(root,name)),name+' timeout',timeout)}
+async function observeDigOracle(){
+  // The Python oracle owns native effects; this is only an observation window.
+  await gate('dig.observed',70000)
+  const observed=fs.readFileSync(path.join(root,'dig.observed'),'utf8').trim()
+  if(!['AIR_CONFIRMED','LOG_RETAINED','UNKNOWN'].includes(observed))throw new Error('invalid native observation disposition')
+  result.native_oracle_disposition=observed
+  result.client_after_native_oracle=at(0,70,4)
+  position('dig_post_oracle')
+  mark('dig.observed.ready')
+  return observed==='AIR_CONFIRMED'
+}
 bot.on('error',e=>{result.error=String(e.message||e);finish(1)})
 bot.on('kicked',()=>{result.error='kicked';finish(1)})
 bot.on('end',()=>{if(!done){result.error='unexpected disconnect';finish(1)}})
@@ -61,7 +72,9 @@ try{
   const digStart=Date.now();await bot.dig(resource,true,digFace)
   result.dig_elapsed_ms=Date.now()-digStart
   result.client_after_dig=at(0,70,4)
-  position('dig_returned');mark('dig.ready');await gate('pickup')
+  position('dig_returned');mark('dig.ready')
+  if(!await observeDigOracle()){finish(1);return}
+  await gate('pickup')
   result.stage='pickup';await walk(0.5,4.5);position('pickup')
   await until(()=>count('oak_log')===1,'pickup not observed')
   result.harvested=count('oak_log');mark('harvest.ready');await gate('craft')
