@@ -29,6 +29,26 @@ def inventory(proc,log,item,count,label):
     send(proc,f"execute store result score #count rdte_inventory run clear {BOT} minecraft:{item} 0")
     verify(proc,log,f"execute if entity @a[name={BOT},gamemode=survival] if score #count rdte_inventory matches {count}",label)
 
+def observe_dig_terminal(rendezvous,bot,witness,receipt,disposition):
+    # Publish a complete disposition before opening the observation gate.
+    require(disposition in ("AIR_CONFIRMED","LOG_RETAINED","UNKNOWN"),"BAD_ORACLE_DISPOSITION")
+    marker=rendezvous/"dig.observed"
+    require(not marker.exists() and not (rendezvous/"dig.observed.ready").exists(),"STALE_DIG_OBSERVATION")
+    pending=rendezvous/"dig.observed.tmp"
+    pending.write_text(disposition+"\n",encoding="utf-8")
+    pending.replace(marker)
+    wait_file(rendezvous/"dig.observed.ready",bot,15)
+    snapshot=json.loads(witness.read_text())
+    require(snapshot.get("native_oracle_disposition")==disposition,"DIG_OBSERVATION_DISPOSITION")
+    initial=receipt["dig_witness"]
+    for field in ("wire_dig","wire_feedback"):
+        first=initial.get(field)
+        last=snapshot.get(field)
+        require(isinstance(first,list) and isinstance(last,list)
+                and last[:len(first)]==first,"DIG_OBSERVATION_PREFIX")
+    receipt["dig_post_oracle_witness"]=snapshot
+
+
 def execute(evidence,arm,dig_face,receipt):
     info=evidence["artifact_version_json"]
     require(info["id"]=="26.3" and info["protocol_version"]==777,"VERSION")
@@ -93,7 +113,13 @@ def execute(evidence,arm,dig_face,receipt):
                             receipt["native_break_disposition"]="LOG_RETAINED"
                         except RuntimeError:
                             receipt["native_break_disposition"]="UNKNOWN"
+                        try:
+                            observe_dig_terminal(rendezvous,bot,witness,receipt,receipt["native_break_disposition"])
+                        except Exception as observation_error:
+                            # Never replace the original native failure with a diagnostic error.
+                            receipt["dig_post_oracle_error"]=type(observation_error).__name__
                         raise RuntimeError("NATIVE_BREAK_NOT_CONFIRMED")
+                    observe_dig_terminal(rendezvous,bot,witness,receipt,receipt["native_break_disposition"])
                     (rendezvous/"pickup").write_text("pickup\n")
                     receipt["stage"]="pickup"
                     wait_file(rendezvous/"harvest.ready",bot,45)
