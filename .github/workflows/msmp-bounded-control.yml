@@ -1,0 +1,47 @@
+name: Vanilla MSMP bounded control (26.3)
+on:
+  pull_request:
+    paths:
+      - 'tools/probe_msmp_bounded_control_263.py'
+      - '.github/workflows/msmp-bounded-control.yml'
+      - 'tools/minecraft_world_agent.py'
+      - 'tools/probe_core_restoration_datapack_26_3.py'
+      - 'tools/probe_msmp_lifecycle.py'
+      - 'tools/qualify_vanilla_world_artifact_activation_263.py'
+      - 'tools/smoke_vanilla_runtime.py'
+      - 'probes/26.3-release-identity.json'
+      - 'spec/minecraft-world-activation-transaction-v1.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: msmp-bounded-control-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  control:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install pinned WebSocket client
+        run: python3 -m pip install websocket-client==1.8.0
+      - name: Run scoped native lifecycle control
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/probe_msmp_bounded_control_263.py
+          python3 tools/probe_msmp_bounded_control_263.py --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/msmp-control/receipt.json"
+      - name: Retain sanitized evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: msmp-bounded-control-26.3
+          path: ${{ runner.temp }}/msmp-control/receipt.json
+          if-no-files-found: warn
+          retention-days: 7
