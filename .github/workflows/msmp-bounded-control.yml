@@ -4,6 +4,13 @@ on:
     paths:
       - 'tools/probe_msmp_bounded_control_263.py'
       - '.github/workflows/msmp-bounded-control.yml'
+      - 'tools/minecraft_world_agent.py'
+      - 'tools/probe_core_restoration_datapack_26_3.py'
+      - 'tools/probe_msmp_lifecycle.py'
+      - 'tools/qualify_vanilla_world_artifact_activation_263.py'
+      - 'tools/smoke_vanilla_runtime.py'
+      - 'probes/26.3-release-identity.json'
+      - 'spec/minecraft-world-activation-transaction-v1.json'
   workflow_dispatch:
 permissions:
   contents: read
