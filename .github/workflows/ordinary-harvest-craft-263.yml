@@ -5,6 +5,8 @@ on:
       - 'tools/probe_ordinary_harvest_craft_263.py'
       - 'tools/probe_ordinary_harvest_craft_263.js'
       - '.github/workflows/ordinary-harvest-craft-263.yml'
+      - 'tests/replay_h131_dig_observation.py'
+      - 'tests/replay_h131_dig_observation.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +14,29 @@ concurrency:
   group: ordinary-harvest-craft-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  source:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          package-manager-cache: false
+          node-version: '22'
+      - name: Verify source and offline observation contracts
+        run: |
+          python -m py_compile tools/probe_ordinary_harvest_craft_263.py
+          node --check tools/probe_ordinary_harvest_craft_263.js
+          python -B tests/replay_h131_dig_observation.py
+          node tests/replay_h131_dig_observation.js
   native:
+    needs: source
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 18
