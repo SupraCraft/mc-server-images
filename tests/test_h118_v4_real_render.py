@@ -171,5 +171,30 @@ class FrozenFirstActualV3V4Images(unittest.TestCase):
         self.assertFalse(r["private_lantern_accepted"])
 
 
+class CameraIdentityRegressionTests(unittest.TestCase):
+    def assert_refused(self, mutate, reason):
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)/"base"; candidate=Path(d)/"candidate"
+            for root,label in ((base,"00"),(candidate,"11")):
+                root.mkdir(parents=True)
+                receipt=source_receipt(label)
+                mutate(receipt)
+                (root/"visual-receipt.json").write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(ValueError,reason):
+                compare.compare(base,candidate,Path(d)/"out")
+
+    def test_missing_renderer_identity(self):
+        self.assert_refused(lambda r:r.pop("renderer"),"H118_RENDERER_IDENTITY_MISSING")
+
+    def test_empty_renderer_identity(self):
+        self.assert_refused(lambda r:r.update(renderer={}),"H118_RENDERER_IDENTITY_MISSING")
+
+    def test_duplicate_non_threshold_view(self):
+        def duplicate(r):
+            r["views"].append(dict(name="08_workbay_east",camera_position=[999,70,0],
+                                   camera_target=[0,0,0],camera_authority="presentation_only"))
+        self.assert_refused(duplicate,"H118_DUPLICATE_VIEW_NAME")
+
+
 if __name__=="__main__":
     unittest.main()

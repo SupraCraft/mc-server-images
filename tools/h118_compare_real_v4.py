@@ -27,6 +27,8 @@ def compare(v3,v4,out):
         raise ValueError("H118_DOE_TREATMENT_LABELS_MISSING")
     if a.get("h118_overlay_schema")!="supracraft-h118-render-v4-source-overlay/v1" or b.get("h118_overlay_schema")!=a["h118_overlay_schema"]:
         raise ValueError("H118_WRAPPER_SOURCE_SCHEMA_MISMATCH")
+    if not isinstance(a.get("renderer"),dict) or not a["renderer"] or not isinstance(b.get("renderer"),dict) or not b["renderer"]:
+        raise ValueError("H118_RENDERER_IDENTITY_MISSING")
     if a.get("renderer")!=b.get("renderer"):
         raise ValueError("H118_RENDERER_IDENTITIES_UNEQUAL")
     required={"h118_"+x for x in ("hay","functional_husbandry",
@@ -49,8 +51,19 @@ def compare(v3,v4,out):
             raise ValueError("H118_INHERITED_V3_AFTER_OVERLAY_NOT_PROVED")
         if receipt.get("h118_world_zip_deleted_due_to_early_provenance") is not True:
             raise ValueError("H118_HIL_WORLD_PROVENANCE_NOT_RESTRICTED")
-    amap={x["name"]:x for x in a["views"]}
-    bmap={x["name"]:x for x in b["views"]}
+    def index_views(receipt):
+        views=receipt.get("views")
+        if not isinstance(views,list) or any(
+            not isinstance(view,dict) or not isinstance(view.get("name"),str)
+            for view in views
+        ):
+            raise ValueError("H118_VIEW_RECORD_INVALID")
+        result={view["name"]:view for view in views}
+        if len(result)!=len(views):
+            raise ValueError("H118_DUPLICATE_VIEW_NAME")
+        return result
+    amap=index_views(a)
+    bmap=index_views(b)
     records=[]
     sheet=Image.new("RGB",(1280,360*len(FRAMES)))
     draw=ImageDraw.Draw(sheet)
