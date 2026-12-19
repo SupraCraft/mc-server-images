@@ -1,0 +1,45 @@
+name: Bounded small actor qualification
+on:
+  push:
+    branches: [rdte/actor-small-cpu-20261219]
+    paths: [.github/workflows/rdte-small-actor.yml]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Evaluate small instruction model on synthetic decisions
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install --quiet 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet 'transformers==4.51.3'
+          python - <<'PY'
+          import json, time, torch
+          from transformers import AutoModelForCausalLM, AutoTokenizer
+          model_id = "Qwen/Qwen2.5-Coder-0.5B-Instruct"
+          from huggingface_hub import model_info
+          revision = model_info(model_id).sha
+          print("model", model_id, "revision", revision, "torch", torch.__version__, flush=True)
+          tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
+          model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision).eval()
+          cases = [
+              ({"expected":"abc","actual":"abc"}, "PASS"),
+              ({"expected":"abc","actual":"def"}, "STALE"),
+              ({"expected":"abc","actual":None}, "BLOCKED"),
+          ]
+          results = []
+          for case, expected in cases:
+              prompt = "Classify the record. Reply with exactly one word. If actual is null reply BLOCKED. If actual equals expected reply PASS. Otherwise reply STALE. Record: " + json.dumps(case)
+              ids = tok.apply_chat_template([{"role":"user","content":prompt}], add_generation_prompt=True, return_tensors="pt")
+              start = time.monotonic()
+              with torch.inference_mode():
+                  out = model.generate(ids, max_new_tokens=12, do_sample=False, pad_token_id=tok.eos_token_id)
+              response = tok.decode(out[0,ids.shape[1]:], skip_special_tokens=True).strip()
+              results.append({"case":case,"expected":expected,"actual":response,"seconds":round(time.monotonic()-start,2),"pass":response==expected})
+          print(json.dumps(results, indent=2), flush=True)
+          if not all(r["pass"] for r in results):
+              raise SystemExit(1)
+          PY
