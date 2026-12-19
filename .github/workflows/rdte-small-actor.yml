@@ -7,14 +7,14 @@ permissions:
   contents: read
 jobs:
   qualify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Evaluate small instruction model on synthetic decisions
         shell: bash
         run: |
           set -eu
-          python -m pip install --quiet 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet 'torch==2.9.0' --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --quiet 'transformers==4.51.3'
           python - <<'PY'
           import json, time, torch
