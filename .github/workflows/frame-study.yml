@@ -1,0 +1,59 @@
+name: View framing and prompt calibration
+on:
+  push:
+    branches: [rdte/vision-framing-20261228]
+    paths: [.github/workflows/frame-study.yml]
+permissions:
+  actions: read
+jobs:
+  classify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify fixed public source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/SupraCraft/mc-server-images/actions/artifacts/18024230591/zip > source.zip
+          echo '455bb294f692f04f81415f74a5ce58fadca51888ca736c4ef54ef10eaf7d85e2  source.zip' | sha256sum -c -
+      - name: Score eight indexed views
+        run: |
+          set -euo pipefail
+          python -m pip install -q torch==2.9.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q transformers==4.51.3 Pillow==11.3.0
+          python - <<'PY'
+          from PIL import Image, ImageDraw
+          from transformers import CLIPModel, CLIPProcessor
+          from huggingface_hub import model_info
+          import torch, json
+          torch.set_num_threads(2)
+          repo="openai/clip-vit-base-patch32"
+          rev="3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+          print(repo,rev,torch.__version__,flush=True)
+          proc=CLIPProcessor.from_pretrained(repo,revision=rev)
+          model=CLIPModel.from_pretrained(repo,revision=rev).eval()
+          import hashlib, zipfile, io
+          classes=["entrance","station","aisle"]
+          prompts=["a Minecraft brick barn entrance seen from outdoors with grass","a Minecraft crafting station with tools against a brick wall","a central wooden aisle between hay bales looking out of a Minecraft barn"]
+          cases=[]
+          with zipfile.ZipFile("source.zip") as z:
+              for cell in ["D","E"]:
+                  receipt=json.loads(z.read(cell+"/focus.json"))
+                  for name,label in zip(["02b_fixed_threshold","08_workbay_east","09_workbay_west","10_workbay_aisle"],["entrance","station","station","aisle"]):
+                      raw=z.read(cell+"/"+name+".jpg")
+                      if hashlib.sha256(raw).hexdigest()!=receipt["image_hashes"][name]: raise ValueError(name)
+                      cases.append((cell,name,label,Image.open(io.BytesIO(raw)).convert("RGB")))
+          from PIL import ImageOps
+          literal=["the outside front facade of a brick building, a wooden doorway framed by tall vertical logs and green grass","the inside corner of a brick room with a wooden fence, tools and a lantern","a symmetrical interior with a wooden ceiling and two yellow hay stacks beside a bright exit"]
+          for full in [False,True]:
+              images=[ImageOps.pad(c[3],(640,640),color=(123,117,104)) if full else c[3] for c in cases]
+              for key,words in [("base",prompts),("literal",literal)]:
+                  data=proc(text=words,images=images,return_tensors="pt",padding=True)
+                  with torch.inference_mode():
+                      scores=model(**data).logits_per_image.softmax(-1)
+                  predicted=[classes[row.argmax().item()] for row in scores]
+                  hits=sum(p==c[2] for p,c in zip(predicted,cases))
+                  print("CELL",full,key,hits,predicted,flush=True)
+          PY
