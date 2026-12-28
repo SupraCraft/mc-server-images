@@ -1,0 +1,53 @@
+name: Shape perception holdout
+on:
+  push:
+    branches: [rdte/vision-shapes-20261228]
+    paths: [.github/workflows/shape-perception.yml]
+permissions:
+  contents: read
+jobs:
+  classify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Measure recognition under nuisance variation
+        run: |
+          set -euo pipefail
+          python -m pip install -q torch==2.9.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q transformers==4.51.3 Pillow==11.3.0
+          python - <<'PY'
+          from PIL import Image, ImageDraw
+          from transformers import CLIPModel, CLIPProcessor
+          from huggingface_hub import model_info
+          import torch, json
+          torch.set_num_threads(2)
+          repo="openai/clip-vit-base-patch32"
+          rev=model_info(repo).sha
+          print(repo,rev,torch.__version__,flush=True)
+          proc=CLIPProcessor.from_pretrained(repo,revision=rev)
+          model=CLIPModel.from_pretrained(repo,revision=rev).eval()
+          classes=["circle","triangle","square"]
+          cases=[]
+          for style,(x,y,r) in enumerate([(112,112,75),(75,80,48),(156,145,35)]):
+              for polarity in (0,1):
+                  for label in classes:
+                      im=Image.new("RGB",(224,224),("white","black")[polarity])
+                      draw=ImageDraw.Draw(im)
+                      ink=("black","white")[polarity]
+                      rect=(x-r,y-r,x+r,y+r)
+                      if label=="circle": draw.ellipse(rect,fill=ink)
+                      elif label=="triangle": draw.polygon([(x,y-r),(x-r,y+r),(x+r,y+r)],fill=ink)
+                      else: draw.rectangle(rect,fill=ink)
+                      cases.append((style,polarity,label,im))
+          data=proc(text=["a simple drawing of a "+c for c in classes],images=[c[3] for c in cases],return_tensors="pt",padding=True)
+          with torch.inference_mode():
+              scores=model(**data).logits_per_image.softmax(-1)
+          hits=0
+          for (style,polarity,expected,_),row in zip(cases,scores):
+              actual=classes[row.argmax().item()]
+              hits+=actual==expected
+              print(json.dumps([style,polarity,expected,actual,round(row.max().item(),4)]))
+          print("SCORE",hits,len(cases),flush=True)
+          if hits!=18: raise SystemExit(1)
+          PY
