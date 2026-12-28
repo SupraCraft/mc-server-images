@@ -21,7 +21,7 @@ def plan(cell):
         # Keep the original route lights, same headroom and both exit beams.
         for x, y, z, before, after, active in [
             (6*side, 74, -4, "air", "spruce_planks", cell in "BDEF"),
-            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BDE"),
+            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BDEF"),
             *((i*side, j, -6, "bricks", "smooth_sandstone", cell in "CDEF")
               for i in (5, 6) for j in (70, 71, 72))
         ]:
