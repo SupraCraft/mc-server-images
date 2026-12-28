@@ -1,14 +1,14 @@
-name: Workbay focus bench comparison
+name: Workbay focus short divider and interactions
 on:
   pull_request:
     types: [opened]
-    branches: ['rdte/workbay-focus-20261228']
+    branches: ['rdte/workbay-bench-20261228']
     paths: ['tools/workbay_focus.py']
 permissions:
   contents: read
 jobs:
   focus:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/workbay-bench-20261228'
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/workbay-use-20261228'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -41,26 +41,39 @@ jobs:
           runtime_root="$RUNNER_TEMP/h118-prismarine"
           viewer_root="$RUNNER_TEMP/h118-viewer"
           bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
-          bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
+          SUPRACRAFT_ITEM_REFERENCE_TRIAL=1 bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
           echo "NODE_PATH=$viewer_root/local-node_modules:$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
           python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
       - name: Validate source and compare two disposable worlds
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s tests -p test_workbay_focus.py -v
+          node tests/test_workbay_interactions.cjs
+          export WORKBAY_INTERACTION_TRIAL=1
+          python3 tools/enable_workbay_trial.py
+          node --check tools/probe_named_place_visual.js
           root="$RUNNER_TEMP/workbay"
-          for cell in D E; do
+          for cell in D F; do
             xvfb-run -a -s "-ac -screen 0 1280x1024x24" python3 -B tools/workbay_focus.py render "$cell" "$root"
           done
-          python3 -B tools/workbay_focus.py compare E "$root"
+          python3 -B tools/workbay_focus.py compare F "$root"
+      - name: Check four ordinary window interactions per world
+        run: |
+          python3 - "$RUNNER_TEMP/workbay" <<'PYTHON'
+          import json,sys,pathlib
+          results=[json.loads((pathlib.Path(sys.argv[1])/c/"focus.json").read_text())["workbayTrial"] for c in "DF"]
+          print(json.dumps(results))
+          if not all(r["passed"] is True and len([e for e in r["events"] if "kind" in e])==4 for r in results):
+              raise SystemExit("interaction review required")
+          PYTHON
       - name: Preserve bounded image evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: workbay-bench
+          name: workbay-use
           path: |
             ${{ runner.temp }}/workbay/*/*.jpg
             ${{ runner.temp }}/workbay/*/focus.json
-            ${{ runner.temp }}/workbay/D-E.json
+            ${{ runner.temp }}/workbay/D-F.json
           retention-days: 3
           if-no-files-found: warn
