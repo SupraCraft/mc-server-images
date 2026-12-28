@@ -295,7 +295,8 @@ def execute(candidate: Path, manifest: dict, evidence: dict) -> dict:
             assert_agent_receipt("restore", restored, "snapshot", prior_sha)
             bind_owned_release(home, agent, "snapshot")
             stages.append("restore_snapshot_after_health_fault")
-            require(tree_hash(agent / "releases/snapshot") == prior_sha,
+            restored_sha = tree_hash(agent / "releases/snapshot")
+            require(restored_sha == prior_sha,
                     "S5_SNAPSHOT_BYTE_DRIFT")
             resumed, restore_log = launch(home, jar, evidence,
                                            "s5-post-restore", handles)
@@ -317,7 +318,7 @@ def execute(candidate: Path, manifest: dict, evidence: dict) -> dict:
                 "prior_world_sha256": prior_sha,
                 "candidate_staged_sha256": candidate_sha,
                 "candidate_runtime_world_sha256": live_candidate_hash,
-                "snapshot_restore_sha256": prior_sha,
+                "snapshot_restore_sha256": restored_sha,
                 "stages": stages,
                 "world_agent_stage_actuate_restore_real": True,
                 "server_quiesced_for_each_switch": True,
