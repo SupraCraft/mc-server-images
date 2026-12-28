@@ -10,11 +10,13 @@ import workbay_focus as w
 
 class Focus(unittest.TestCase):
     def test_cells(self):
-        a,b,c,d = [set(w.plan(k)[0]) for k in w.CELLS]
+        a,b,c,d,e = [set(w.plan(k)[0]) for k in w.CELLS]
         self.assertEqual(list(map(len,(a,b,c,d))), [0,4,12,16])
         self.assertEqual(b | c, d)
         self.assertEqual(len({tuple(cmd.split()[1:4]) for cmd in d}),16)
-        for k in w.CELLS:
+        self.assertEqual(e-d, {f"setblock {x} 70 -1 minecraft:crafting_table" for x in (-4,4)})
+        self.assertEqual(len(w.plan("E")[1]),30)
+        for k in "ABCD":
             self.assertEqual(len(w.plan(k)[1]),16)
         for cmd in d:
             self.assertIn(abs(int(cmd.split()[1])), (5,6))
@@ -35,10 +37,12 @@ class Focus(unittest.TestCase):
             return 0
         with patch("builtins.print"), tempfile.TemporaryDirectory() as d, patch.object(w.overlay.core,"main",fake):
             root=Path(d)
-            for cell in "AD":
+            for cell in "ADE":
                 w.render(cell,root)
                 self.assertIs(w.overlay.h115.checks,w.overlay.PRIOR_CHECKS)
             w.compare(root,"D")
+            w.compare(root,"E")
+            self.assertEqual(json.loads((root/"D-E.json").read_text())["control"],"D")
             p=root/"D"/"focus.json"
             original=p.read_text()
             for mutate in (lambda r:r.update(renderer={}),

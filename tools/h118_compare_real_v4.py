@@ -77,7 +77,9 @@ def compare(v3,v4,out):
         draw.text((8,i*360+8),"v3 control: "+name,fill="yellow")
         draw.text((648,i*360+8),"v4 combined: "+name,fill="yellow")
         delta=ImageChops.difference(img_a,img_b)
-        fraction=sum(max(pixel)>12 for pixel in delta.getdata())/(640*360)
+        red,green,blue=delta.split()
+        peak=ImageChops.lighter(ImageChops.lighter(red,green),blue)
+        fraction=sum(peak.histogram()[13:])/(640*360)
         records.append({"view":name,"v3_sha256":hash_a,"v4_sha256":hash_b,
                         "pose_matched":True,"pixel_delta_fraction":round(fraction,5),
                         "aesthetic_improvement_proven":False})
