@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Public Java 26.3 official-server cursor-held objective RED/BLUE probe.
+"""Public Java 26.3 official-server crafting custody RED/BLUE probe.
 
 One public synthetic redstone block and a disposable loopback server. The legacy
-branch intentionally omits cursor/crafting replenishment guards; the corrected
-branch retains them. Neither is a Lantern world or human gameplay acceptance.
+branch intentionally omits only the crafting guard; the corrected
+branch retains both guards. Neither is a Lantern world or human gameplay acceptance.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from probe_keeper_core_replenishment_26_3 import (
     wait_server, write_datapack, write_server_config,
 )
 
-SCHEMA = "supracraft.keeper-cursor-hold-263/v0.1"
+SCHEMA = "supracraft.keeper-grid-hold-263/v0.2"
 
 
 def await_bot_receipt(path: Path, bot: subprocess.Popen[str], receipt: Path, timeout: int) -> None:
@@ -46,13 +46,13 @@ def configure_guard(root: Path, variant: str) -> dict[str, Any]:
     if command.count(cursor) != 1 or command.count(crafting) != 1:
         raise RuntimeError("guarded source has no exact cursor/crafting predicates")
     if variant == "legacy":
-        command = command.replace(cursor, "").replace(crafting, "")
+        command = command.replace(crafting, "")
     elif variant != "guarded":
         raise RuntimeError(f"unknown variant: {variant}")
     fn = (root / "world" / "datapacks" / "supracraft_keeper_core_source" /
           "data" / "supracraft_keeper_core_source" / "function" / "tick.mcfunction")
     fn.write_text(command + "\n", "utf-8")
-    return {"variant": variant, "command": command, "legacy_guard_removed": variant == "legacy"}
+    return {"variant": variant, "command": command, "crafting_guard_removed": variant == "legacy"}
 
 
 def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
@@ -65,7 +65,7 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
         write_server_config(root)
         pack = configure_guard(root, variant)
         log_path = root / "server.log"
-        files = {name: root / f"bot-{name}.ready" for name in ("ready", "start", "held", "release", "done", "ack")}
+        files = {name: root / f"bot-{name}.ready" for name in ("ready", "start", "held", "release", "grid", "recover", "done", "ack")}
         receipt = root / "bot-receipt.json"
         with log_path.open("w", encoding="utf-8") as log:
             server = subprocess.Popen(
@@ -97,6 +97,8 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
                     "CURSOR_BOT_HELD": str(files["held"]),
                     "CURSOR_BOT_RELEASE": str(files["release"]),
                     "CURSOR_BOT_ACK": str(files["ack"]),
+                    "CURSOR_BOT_GRID": str(files["grid"]),
+                    "CURSOR_BOT_RECOVER": str(files["recover"]),
                     "CURSOR_BOT_DONE": str(files["done"]),
                     "CURSOR_BOT_RESULT": str(receipt),
                 })
@@ -116,6 +118,15 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
                 cursor_attempts, cursor_seconds = wait_for_predicate(
                     server, log_path, marker="CURSOR_OBSERVED", predicate=cursor_predicate(held=True), timeout=12.0,
                 )
+                wait_for_predicate(server, log_path, marker="HELD_EMPTY", predicate=source_lacks_core(), timeout=12.0)
+                require_false(server, log_path, marker="HELD_DUP", predicate=source_has_core(), settle=1.5)
+                files["release"].write_text("server-verified\n", "utf-8")
+                await_bot_receipt(files["grid"], bot, receipt, 30)
+                grid = f"execute if items entity {BOT_NAME} player.crafting.0 {CORE}"
+                wait_for_predicate(server, log_path, marker="GRID_PRESENT", predicate=grid, timeout=12.0)
+                wait_for_predicate(server, log_path, marker="GRID_CURSOR_EMPTY",
+                                   predicate=cursor_predicate(held=False), timeout=12.0)
+                require_false(server, log_path, marker="GRID_INV_DUP", predicate=inventory_has_core(), settle=0.8)
                 if variant == "legacy":
                     source_after_attempts, source_after_seconds = wait_for_predicate(
                         server, log_path, marker="CURSOR_LEGACY_REFILL", predicate=source_has_core(), timeout=12.0,
@@ -130,8 +141,10 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
                     require_false(server, log_path, marker="CURSOR_UNEXPECTED_REFILL",
                                   predicate=source_has_core(), settle=1.5)
                     source_while_held = False
-                files["release"].write_text("server-verified\n", "utf-8")
+                wait_for_predicate(server, log_path, marker="GRID_STILL_PRESENT", predicate=grid, timeout=5.0)
+                files["recover"].write_text("grid-verified\n", "utf-8")
                 await_bot_receipt(files["done"], bot, receipt, 30)
+                require_false(server, log_path, marker="GRID_REMAINS", predicate=grid, settle=0.8)
                 after_attempts, after_seconds = wait_for_predicate(
                     server, log_path, marker="CURSOR_DEPOSITED_INVENTORY", predicate=inventory_has_core(),
                     timeout=12.0,
@@ -178,16 +191,17 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
               "server_sha256": evidence["server_artifact"]["sha256"]},
             "policy": pack, "official_server": {"status_protocol": int(status["version"]["protocol"]),
               "clearance_attempts": clearance, "source_ready": True, "cursor_held_on_server": True,
-              "source_refilled_while_cursor_held": source_while_held,
-              "player_inventory_recovered_after_cursor": True,
+              "source_refilled_while_cursor_held": False,
+              "grid_slot_zero_observed": True, "source_refilled_while_grid_held": source_while_held,
+              "player_inventory_recovered_after_grid": True,
               "source_readiness_attempts": source_attempts, "cursor_attempts": cursor_attempts,
-              "source_after_cursor_attempts": source_after_attempts,
+              "source_after_grid_attempts": source_after_attempts,
               "inventory_deposit_attempts": after_attempts,
               "server_errors": 0},
             "player": bot_result,
             "limitations": ["single connected public synthetic player, not H83 private world",
               "test controller uses setup commands, player performs actual chest/window clicks",
-              "does not prove crafting slot occupancy, item entities, restart or stock-human story"],
+              "does not prove other grid slots, item entities, restart or stock-human story"],
         }
 
 
