@@ -1,14 +1,14 @@
-name: Workbay focus first comparison
+name: Workbay focus bench comparison
 on:
   pull_request:
     types: [opened]
-    branches: ['rdte/h118-camera-identity-qualification-20261219']
+    branches: ['rdte/workbay-focus-20261228']
     paths: ['tools/workbay_focus.py']
 permissions:
   contents: read
 jobs:
   focus:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/workbay-focus-20261228'
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/workbay-bench-20261228'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -49,18 +49,18 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s tests -p test_workbay_focus.py -v
           root="$RUNNER_TEMP/workbay"
-          for cell in A D; do
+          for cell in D E; do
             xvfb-run -a -s "-ac -screen 0 1280x1024x24" python3 -B tools/workbay_focus.py render "$cell" "$root"
           done
-          python3 -B tools/workbay_focus.py compare D "$root"
+          python3 -B tools/workbay_focus.py compare E "$root"
       - name: Preserve bounded image evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: workbay-focus
+          name: workbay-bench
           path: |
             ${{ runner.temp }}/workbay/*/*.jpg
             ${{ runner.temp }}/workbay/*/focus.json
-            ${{ runner.temp }}/workbay/A-D.json
+            ${{ runner.temp }}/workbay/D-E.json
           retention-days: 3
           if-no-files-found: warn

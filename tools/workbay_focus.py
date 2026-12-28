@@ -1,4 +1,4 @@
-"""One disposable Redroof v4 world per cell. A=control B=lamp C=backing D=both."""
+"""One disposable Redroof v4 world per cell. A=control B=lamp C=backing D=both E=both plus aisle-facing benches."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from h108_paired_camera_gate import paired
 from h108_real_renderer_paired_qa import read_image
 from h115_compare_flush_workbay import FRAMES
 
-CELLS = ("A", "B", "C", "D")
+CELLS = ("A", "B", "C", "D", "E")
 
 
 def plan(cell):
@@ -20,14 +20,23 @@ def plan(cell):
     for side in (-1, 1):
         # Keep the original route lights, same headroom and both exit beams.
         for x, y, z, before, after, active in [
-            (6*side, 74, -4, "air", "spruce_planks", cell in "BD"),
-            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BD"),
-            *((i*side, j, -6, "bricks", "smooth_sandstone", cell in "CD")
+            (6*side, 74, -4, "air", "spruce_planks", cell in "BDE"),
+            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BDE"),
+            *((i*side, j, -6, "bricks", "smooth_sandstone", cell in "CDE")
               for i in (5, 6) for j in (70, 71, 72))
         ]:
             if active:
                 commands.append(f"setblock {x} {y} {z} minecraft:{after}")
             checks.append(overlay.h115.block(x, y, z, after if active else before))
+        # Extend the work surface toward the approaching player. Keep all v4
+        # rail segments and the x=3 floor guide intact. Original A-D pins stay valid.
+        if cell == "E":
+            commands.append(f"setblock {4*side} 70 -1 minecraft:crafting_table")
+            for y, kind in [(69,"dark_oak_planks"),(70,"crafting_table"),(71,"air")]:
+                checks.append(overlay.h115.block(4*side,y,-1,kind))
+            for y in (70,71):
+                checks.append(overlay.h115.block(3*side,y,-1,"air"))
+                checks.append(overlay.h115.block(4*side,y,0,"air"))
     return commands, checks
 
 
@@ -81,10 +90,11 @@ def validate(r, cell):
 
 
 def compare(root, cell):
-    if cell not in ("B", "C", "D"):
+    if cell not in ("B", "C", "D", "E"):
         raise ValueError("expected treatment")
-    a, b = [json.loads((root / k / "focus.json").read_text()) for k in ("A", cell)]
-    validate(a, "A")
+    baseline = "D" if cell == "E" else "A"
+    a, b = [json.loads((root / k / "focus.json").read_text()) for k in (baseline, cell)]
+    validate(a, baseline)
     validate(b, cell)
     proof = paired(a, b)
     if a["renderer"] != b["renderer"]:
@@ -92,7 +102,7 @@ def compare(root, cell):
     frames = {}
     for name in FRAMES:
         images = []
-        for k, r in (("A", a), (cell, b)):
+        for k, r in ((baseline, a), (cell, b)):
             im, sha = read_image(root / k, name)
             if sha != r["image_hashes"][name]:
                 raise ValueError("image changed")
@@ -101,9 +111,9 @@ def compare(root, cell):
         red, green, blue = delta.split()
         peak = ImageChops.lighter(ImageChops.lighter(red, green), blue)
         frames[name] = sum(peak.histogram()[13:]) / (640*360)
-    report = dict(control="A", treatment=cell, authority=proof, changed_fraction=frames,
+    report = dict(control=baseline, treatment=cell, authority=proof, changed_fraction=frames,
                   review="REQUIRES_ARTIST_AND_PLAYER_REVIEW")
-    (root / f"A-{cell}.json").write_text(json.dumps(report, indent=2))
+    (root / f"{baseline}-{cell}.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report))
 
 
