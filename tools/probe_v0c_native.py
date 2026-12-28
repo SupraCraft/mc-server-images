@@ -58,6 +58,7 @@ class Server:
             "server-ip=127.0.0.1",f"server-port={port}","online-mode=false",
             "enable-rcon=false","enable-query=false","max-players=1","view-distance=3",
             "simulation-distance=2","generate-structures=false","level-type=minecraft:flat",
+            'generator-settings={"biome":"minecraft:plains","features":false,"lakes":false,"layers":[{"block":"minecraft:bedrock","height":1},{"block":"minecraft:dirt","height":2},{"block":"minecraft:grass_block","height":1}],"structure_overrides":[]}' ,
             "level-seed=42424242",f"level-name={world}","sync-chunk-writes=true",""]))
         self.log=logpath.open("w",encoding="utf-8")
         try:
