@@ -1,0 +1,91 @@
+{
+  "schema": "h124-public-registry-repro-terminal/1",
+  "run_id": 47482402987,
+  "executed_head": "9d648c7b15966212499c6b721d2b7fe75f57ee29",
+  "status": "PASS_BOUNDED",
+  "source_controls": "7/7",
+  "replicates": [
+    {
+      "replicate": "A",
+      "receipt": {
+        "blocks": 1286,
+        "fixture_state_ids": {
+          "minecraft:chest": 5550,
+          "minecraft:lantern": 24197,
+          "minecraft:redstone_lamp": 11214
+        },
+        "gameplay_accepted": false,
+        "generator_exit": 0,
+        "generator_log_sha256": "6b382abea273ce5fc2c6925186b56ffbb695676ef05bb7f580cdeba89ed23db7",
+        "jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+        "java": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)",
+        "normalized_sha256": "45754b73d3cf3e270bfec6755d07d4c5fe29519f4264094bc9c6f458250953f0",
+        "raw_bytes": 7330564,
+        "raw_matches_retained_pin": true,
+        "raw_sha256": "7a0de8aaf7b04d00c40b8ffdc4cfe75184cff2e821d336a020573201867105a4",
+        "release_identity_sha256": "128c98802f727066b9ef784c75e649b85f064e0dfa2bd62e3c25046f63cc57ae",
+        "report_payload_retained": false,
+        "schema": "h124-public-registry-repro/1",
+        "semantic_id_mutation_detected": true,
+        "semantic_reordering_invariant": true,
+        "states": 35723,
+        "status": "PASS_BOUNDED"
+      },
+      "artifact_id": 15917325222,
+      "zip_sha256": "9d894a5ae62877bf761b42f6226b7489f8a1db46aab3093ada3f76ea95427406",
+      "receipt_sha256": "464434134312f5f6aef51cd7580a4b18f74f57daf90f80974bca1cbf4ad98241"
+    },
+    {
+      "replicate": "B",
+      "receipt": {
+        "blocks": 1286,
+        "fixture_state_ids": {
+          "minecraft:chest": 5550,
+          "minecraft:lantern": 24197,
+          "minecraft:redstone_lamp": 11214
+        },
+        "gameplay_accepted": false,
+        "generator_exit": 0,
+        "generator_log_sha256": "3215a29b019af7aca2db182bcf3083ef5dbae77e10b52fbb5307a0fe2e2b809f",
+        "jar_sha256": "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64",
+        "java": "openjdk version \"25.0.5.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-25.0.5.1+2 (build 25.0.5.1+2-LTS, mixed mode, sharing)",
+        "normalized_sha256": "45754b73d3cf3e270bfec6755d07d4c5fe29519f4264094bc9c6f458250953f0",
+        "raw_bytes": 7330564,
+        "raw_matches_retained_pin": true,
+        "raw_sha256": "7a0de8aaf7b04d00c40b8ffdc4cfe75184cff2e821d336a020573201867105a4",
+        "release_identity_sha256": "128c98802f727066b9ef784c75e649b85f064e0dfa2bd62e3c25046f63cc57ae",
+        "report_payload_retained": false,
+        "schema": "h124-public-registry-repro/1",
+        "semantic_id_mutation_detected": true,
+        "semantic_reordering_invariant": true,
+        "states": 35723,
+        "status": "PASS_BOUNDED"
+      },
+      "artifact_id": 15916298157,
+      "zip_sha256": "10752c0e35e84601c13b2924ba69adc14e3df377e38425dde4e81e70677a9d7b",
+      "receipt_sha256": "fb73771781682199e894ddf81b3aa8028d2ed703544702dcea682dca009d719d"
+    }
+  ],
+  "independent_receipt_replay": "Both original ZIPs downloaded, provider SHA256 and CRC checked, raw and normalized report hashes and fixture IDs matched across receipts",
+  "manual_gate": {
+    "commit": "fe95a867136b2e4e80bcc2b172c295bb979c065b",
+    "run_id": 47482573714,
+    "jobs": [
+      {
+        "name": "source-controls",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "independent-registry-repro",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ]
+  },
+  "limitations": [
+    "Only derived metrics and fingerprints retained, not actual registry or licensed game payloads",
+    "No gameplay or private consumer acceptance",
+    "Two independent runner replicates, same exact server release and algorithm"
+  ]
+}
