@@ -1,0 +1,54 @@
+name: V0C bounded vanilla 26.3 native server
+on:
+  push:
+    branches:
+      - rdte/v0c-native-20261228
+    paths:
+      - '.github/workflows/v0c-native-once.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v0c-native-once
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Hash and static gates
+        run: |
+          set -euo pipefail
+          cd tools
+          echo '72913375cc0d28c05a6c673395507062fa158a50a8795204603e4a0a4f87f0f8  probe_v0c_native.py' | sha256sum -c
+          echo '93afcd960654f9930573559ee83887977a07fb1067bb0a8e90fe093033171791  ../probes/v0c-native-plan.json' | sha256sum -c
+          echo '699b8dba9764b4d088a452f18c0a72adc20b5a5e6859da0d63eff1eeb140ca0c  smoke_vanilla_runtime.py' | sha256sum -c
+          python3 probe_v0c_native.py --self-test
+          python3 -O probe_v0c_native.py --self-test
+      - name: Single bounded native attempt
+        run: |
+          set -euo pipefail
+          python3 tools/probe_v0c_native.py --plan probes/v0c-native-plan.json --evidence probes/26.3-release-identity.json --out "$RUNNER_TEMP/v0c"
+      - name: Retain receipt in job log only
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/v0c/receipt.json"; then
+            cat "$RUNNER_TEMP/v0c/receipt.json"
+          else
+            echo 'NO NATIVE RECEIPT'
+          fi
+          for log in "$RUNNER_TEMP"/v0c/*.log; do
+            test -f "$log" || continue
+            echo "=== $(basename "$log") ==="
+            head -c 200000 "$log"
+            if test "$(wc -c < "$log")" -gt 200000; then
+              echo 'RAW LOG TRUNCATED: evidence admission HOLD'
+            fi
+          done
