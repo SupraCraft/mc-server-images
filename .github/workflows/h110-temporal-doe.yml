@@ -1,0 +1,51 @@
+name: H110 independent temporal primitive experiments (public free-tier)
+on:
+  pull_request:
+    paths:
+      - 'tools/temporal_event_primitives_h110.py'
+      - 'tools/experiment_temporal_h110.py'
+      - 'tests/test_h110_temporal_primitives.py'
+      - 'docs/h110-temporal-doe.md'
+      - '.github/workflows/h110-temporal-doe.yml'
+permissions:
+  contents: read
+concurrency:
+  group: h110-temporal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  experiment:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: audio
+            tests: AudioTests
+          - lane: visual
+            tests: VisualTests
+          - lane: av
+            tests: AVTests
+    env:
+      LANE: ${{ matrix.lane }}
+      TEST_CLASS: ${{ matrix.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Execute frozen fixture experiment before any test-based disposition
+        run: |
+          set -euo pipefail
+          python3 -B tools/experiment_temporal_h110.py --lane "$LANE" --out "$RUNNER_TEMP/h110-$LANE"
+      - name: Independently run source-contract falsifiers for this lane
+        working-directory: tests
+        run: python3 -B -m unittest -v "test_h110_temporal_primitives.$TEST_CLASS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && !cancelled()
+        with:
+          name: h110-temporal-${{ matrix.lane }}
+          path: ${{ runner.temp }}/h110-${{ matrix.lane }}/
+          retention-days: 3
+          if-no-files-found: error
