@@ -1,4 +1,4 @@
-"""One disposable Redroof v4 world per cell. A=control B=lamp C=backing D=both E=both plus aisle-facing benches."""
+"""One disposable Redroof v4 world per cell. A=control B=lamp C=backing D=both E=both plus aisle-facing benches F=both with short rails."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from h108_paired_camera_gate import paired
 from h108_real_renderer_paired_qa import read_image
 from h115_compare_flush_workbay import FRAMES
 
-CELLS = ("A", "B", "C", "D", "E")
+CELLS = ("A", "B", "C", "D", "E", "F")
 
 
 def plan(cell):
@@ -20,9 +20,9 @@ def plan(cell):
     for side in (-1, 1):
         # Keep the original route lights, same headroom and both exit beams.
         for x, y, z, before, after, active in [
-            (6*side, 74, -4, "air", "spruce_planks", cell in "BDE"),
-            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BDE"),
-            *((i*side, j, -6, "bricks", "smooth_sandstone", cell in "CDE")
+            (6*side, 74, -4, "air", "spruce_planks", cell in "BDEF"),
+            (6*side, 73, -4, "air", "lantern[hanging=true]", cell in "BDEF"),
+            *((i*side, j, -6, "bricks", "smooth_sandstone", cell in "CDEF")
               for i in (5, 6) for j in (70, 71, 72))
         ]:
             if active:
@@ -37,6 +37,11 @@ def plan(cell):
             for y in (70,71):
                 checks.append(overlay.h115.block(3*side,y,-1,"air"))
                 checks.append(overlay.h115.block(4*side,y,0,"air"))
+        if cell == "F":
+            commands.append(f"setblock {4*side} 70 -4 minecraft:air")
+            for z in (-4,-3,-2):
+                checks.append(overlay.h115.block(4*side,70,z,"air" if z==-4 else "oak_fence"))
+            checks.append(overlay.h115.block(4*side,70,-1,"air"))
     return commands, checks
 
 
@@ -55,11 +60,14 @@ def render(cell, root):
         groups["focus"] = witnesses
         return groups
     try:
-        mod.treatment = lambda code: list(old_t(code)) + commands
+        # Compose after v4 so the inherited rail fill cannot overwrite the cut.
+        original = overlay.compose_treatment
+        overlay.compose_treatment = lambda base,code,variant: original(base,code,variant) + commands
         mod.checks = checks
         overlay.run("11", "probes/26.3-release-identity.json", dest)
     finally:
         mod.treatment, mod.checks = old_t, old_c
+        overlay.compose_treatment = original
     receipt = json.loads((dest / "visual-receipt.json").read_text())
     receipt["focus"] = {"cell": cell, "plan_sha256": digest(plan(cell))}
     receipt["image_hashes"] = {name: read_image(dest, name)[1] for name in FRAMES}
@@ -90,9 +98,9 @@ def validate(r, cell):
 
 
 def compare(root, cell):
-    if cell not in ("B", "C", "D", "E"):
+    if cell not in ("B", "C", "D", "E", "F"):
         raise ValueError("expected treatment")
-    baseline = "D" if cell == "E" else "A"
+    baseline = "D" if cell in ("E","F") else "A"
     a, b = [json.loads((root / k / "focus.json").read_text()) for k in (baseline, cell)]
     validate(a, baseline)
     validate(b, cell)
