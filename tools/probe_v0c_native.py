@@ -40,6 +40,25 @@ def verify_save_window(text):
     if msgs.count(ack)!=1 or msgs.count(barrier)!=1 or msgs.index(ack)>=msgs.index(barrier):
         raise ValueError("missing, duplicate or out-of-order save acknowledgement")
 
+def bounded_status(query, check_alive, attempts, pause=time.sleep):
+    """Retry only transient transport readiness errors; semantic identity fails closed."""
+    for attempt in range(1,4):
+        check_alive()
+        try:
+            stat=query()
+        except (EOFError, ConnectionError, TimeoutError) as exc:
+            attempts.append({"attempt":attempt,"status":"transport_error","error":type(exc).__name__,"detail":str(exc)})
+            if attempt==3: raise
+            pause(1)
+            continue
+        version=stat.get("version",{})
+        if version.get("name")!="26.3" or version.get("protocol")!=777:
+            attempts.append({"attempt":attempt,"status":"identity_mismatch","version":version})
+            raise ValueError(f"wrong status identity {version}")
+        attempts.append({"attempt":attempt,"status":"verified","version":version})
+        return version
+    raise RuntimeError("unreachable readiness exhaustion")
+
 def tree_manifest(root):
     root=pathlib.Path(root)
     if not root.is_dir() or root.is_symlink(): raise ValueError("tree missing or symlink")
@@ -61,7 +80,7 @@ def snapshot(src,dst):
 
 class Server:
     def __init__(self,root,jar,port,logpath,world):
-        self.logpath=logpath; self.port=port
+        self.logpath=logpath; self.port=port; self.readiness_attempts=[]
         (root/"eula.txt").write_text("eula=true\n")
         (root/"server.properties").write_text("\n".join([
             "server-ip=127.0.0.1",f"server-port={port}","online-mode=false",
@@ -92,9 +111,10 @@ class Server:
         raise TimeoutError("server barrier timeout")
     def ready(self):
         self.wait(lambda t: any(INFO.fullmatch(l) and "Done (" in INFO.fullmatch(l)[1] for l in t.splitlines()),150)
-        stat=status_query("127.0.0.1",self.port,777)
-        if stat.get("version",{}).get("name")!="26.3" or stat.get("version",{}).get("protocol")!=777: raise ValueError(f"wrong status identity {stat.get('version')}")
-        return stat["version"]
+        def check_alive():
+            if self.proc.poll() is not None: raise RuntimeError("server exited during readiness")
+            markers(self.read())
+        return bounded_status(lambda:status_query("127.0.0.1",self.port,777),check_alive,self.readiness_attempts)
     def batch(self,cmds,barrier,phase=None):
         offset=self.logpath.stat().st_size
         for c in cmds: self.send(c)
@@ -129,7 +149,7 @@ def run(plan,evidence,out):
         raise ValueError("wrong release evidence")
     java=subprocess.run(["java","-version"],capture_output=True,text=True,check=True)
     if not re.search(r'version "25(?:[."]|$)',java.stderr): raise ValueError("JDK25 required")
-    result={"scope":"disposable server only","status":"RED_OR_INCOMPLETE","plan_sha256":PLAN_SHA,"server_sha256":JAR_SHA,"java":java.stderr.strip(),"phases":{},"stock_client_verified":False}
+    result={"scope":"disposable server only","status":"RED_OR_INCOMPLETE","plan_sha256":PLAN_SHA,"server_sha256":JAR_SHA,"java":java.stderr.strip(),"phases":{},"readiness":{},"stock_client_verified":False}
     with tempfile.TemporaryDirectory(prefix="v0c-") as td:
         root=pathlib.Path(td); jar=root/"server.jar"
         download_verified_server(evidence,jar)
@@ -165,6 +185,7 @@ def run(plan,evidence,out):
                 server.stop()
             finally:
                 server.abort()
+                result["readiness"][boot]=server.readiness_attempts
                 result["logsha_"+boot]=sha(logpath.read_bytes())
                 (out/"receipt.json").write_text(json.dumps(result,sort_keys=True,indent=2)+"\n")
             if boot=="initial":
