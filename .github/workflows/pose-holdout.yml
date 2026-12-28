@@ -1,0 +1,58 @@
+name: Additional camera holdout
+on:
+  push:
+    branches: [rdte/vision-poses-20261228]
+    paths: [.github/workflows/pose-holdout.yml]
+permissions:
+  actions: read
+jobs:
+  classify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify fixed public source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/SupraCraft/mc-server-images/actions/artifacts/18024230591/zip > source.zip
+          echo '455bb294f692f04f81415f74a5ce58fadca51888ca736c4ef54ef10eaf7d85e2  source.zip' | sha256sum -c -
+      - name: Score twelve unseen views
+        run: |
+          set -euo pipefail
+          python -m pip install -q torch==2.9.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q transformers==4.51.3 Pillow==11.3.0
+          python - <<'PY'
+          from PIL import Image, ImageDraw
+          from transformers import CLIPModel, CLIPProcessor
+          from huggingface_hub import model_info
+          import torch, json
+          torch.set_num_threads(2)
+          repo="openai/clip-vit-base-patch32"
+          rev="3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+          print(repo,rev,torch.__version__,flush=True)
+          proc=CLIPProcessor.from_pretrained(repo,revision=rev)
+          model=CLIPModel.from_pretrained(repo,revision=rev).eval()
+          import hashlib, zipfile, io
+          classes=["entrance","station","aisle"]
+          prompts=["the outside front facade of a brick building, a wooden doorway framed by tall vertical logs and green grass","the inside corner of a brick room with a wooden fence, tools and a lantern","a symmetrical interior with a wooden ceiling and two yellow hay stacks beside a bright exit"]
+          cases=[]
+          with zipfile.ZipFile("source.zip") as z:
+              for cell in ["D","E"]:
+                  receipt=json.loads(z.read(cell+"/focus.json"))
+                  for name,label in zip(["01_approach","02_after_walk","03_three_quarter","04_interior","04b_hay_storage","07_grounded_inside"],["entrance","entrance","entrance","aisle","station","aisle"]):
+                      raw=z.read(cell+"/"+name+".jpg")
+                      if len(raw)!=next(v['bytes'] for v in receipt['views'] if v['name']==name): raise ValueError(name)
+                      cases.append((cell,name,label,Image.open(io.BytesIO(raw)).convert("RGB")))
+          data=proc(text=prompts,images=[c[3] for c in cases],return_tensors="pt",padding=True)
+          with torch.inference_mode():
+              scores=model(**data).logits_per_image.softmax(-1)
+          hits=0
+          for (style,polarity,expected,_),row in zip(cases,scores):
+              actual=classes[row.argmax().item()]
+              hits+=actual==expected
+              print(json.dumps([style,polarity,expected,actual,round(row.max().item(),4)]))
+          print("SCORE",hits,len(cases),flush=True)
+          if hits!=12: raise SystemExit(1)
+          PY
