@@ -2,7 +2,7 @@
 import argparse, hashlib, json, pathlib, re, shutil, socket, subprocess, tempfile, time
 from smoke_vanilla_runtime import download_verified_server, status_query
 
-PLAN_SHA = "93afcd960654f9930573559ee83887977a07fb1067bb0a8e90fe093033171791"
+PLAN_SHA = "50e64f0a91da5b05552acb318976d6755c08220aa63ce836bd4438a347a3ae65"
 JAR_SHA = "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64"
 INFO = re.compile(r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: (.*)")
 MARKER = re.compile(r"\[Not Secure\] \[Server\] (V0C_[A-Z0-9_]+)")
