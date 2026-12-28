@@ -1,0 +1,56 @@
+name: Redroof offline first-look interface
+on:
+  pull_request:
+    types: [opened]
+    branches: [rdte/redroof-review-index-20261228]
+    paths: ['tools/redroof_first_look.html']
+permissions:
+  contents: read
+jobs:
+  browser:
+    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/redroof-blind-review-20261228'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python -m pip install -q playwright==1.51.0 Pillow==11.3.0
+          python - <<'PY'
+          import json,base64,io,hashlib
+          from pathlib import Path
+          from PIL import Image
+          from playwright.sync_api import sync_playwright
+          frames=[]
+          for shade in (40,80,120,160):
+              buf=io.BytesIO()
+              Image.new('RGB',(640,360),(shade,60,80)).save(buf,format='JPEG')
+              raw=buf.getvalue()
+              frames.append(dict(sha256=hashlib.sha256(raw).hexdigest(),image='data:image/jpeg;base64,'+base64.b64encode(raw).decode()))
+          file=Path('study.html')
+          file.write_text(Path('tools/redroof_first_look.html').read_text().replace('FRAMES_JSON',json.dumps(frames)))
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch(channel='chrome',headless=True)
+              for width in (390,1280):
+                  page=browser.new_page(viewport=dict(width=width,height=900),offline=True)
+                  page.goto(file.resolve().as_uri())
+                  for i in range(4):
+                      page.locator('#go').click()
+                      page.wait_for_function('start !== null')
+                      assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                      if i==2: page.locator('#skip').click()
+                      else: page.locator('#frame').click()
+                  with page.expect_download() as save:
+                      page.locator('#go').click()
+                  rows=json.loads(save.value.path().read_text())['records']
+                  assert len(rows)==4 and {r['sha256'] for r in rows}=={f['sha256'] for f in frames}
+                  assert rows[2]['unsure'] and rows[2]['selection'] is None
+                  for r in (rows[0],rows[1],rows[3]):
+                      x,y=r['selection']
+                      assert abs(x-320)<4 and abs(y-180)<4
+                  print('PASS offline width',width,'4 unique frames, scaled clicks, unsure, JSON')
+                  page.close()
+              browser.close()
+          PY

@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redroof • First look</title>
+<style>
+*{box-sizing:border-box}body{background:#101a1f;color:#f9f2dc;max-width:970px;margin:0 auto;padding:clamp(12px,4vw,36px);font:17px/1.5 system-ui}header{font-weight:bold;font-size:13px;letter-spacing:2px;color:#90d3be;padding:8px 0 15px;border-bottom:1px solid #425158}h1{font-size:clamp(23px,4.5vw,36px);letter-spacing:-.03em;line-height:1.16}p,small{color:#c3d1d1}button{cursor:pointer;background:#9de2c7;color:#15232b;border:0;border-radius:6px;padding:12px 19px;font:bold 16px system-ui;margin:10px 6px 6px 0}#skip{background:#283d46;color:white}img{border-radius:4px;cursor:crosshair;display:block;width:100%;height:auto;touch-action:manipulation} [hidden]{display:none} button:focus-visible{outline:3px solid orange}#step{float:right}small{display:block;margin-top:24px}
+</style>
+<header>REDROOF / FIRST LOOK <span id="step"></span></header>
+<h1 id="title">Where would you craft an item?</h1>
+<p id="info">You’ll see four views, one at a time. Tap or click the crafting table you would try first. If you cannot identify it, choose “Unsure”. Your first choice and time are recorded. No answers are shown.</p>
+<img id="frame" hidden draggable="false" alt="Work area to inspect">
+<button id="go">Begin</button><button id="skip" hidden>Unsure</button>
+<small>Offline research exercise • No personal details required. Results stay in this tab until you save them. Reloading clears them. This tests recognition in still images.</small>
+<script>
+const frames=FRAMES_JSON;
+const $=id=>document.getElementById(id);
+const queue=frames.slice(), records=[];
+for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
+let start=null, current=null,serial=0;
+async function show(){
+ $('go').hidden=true;$('skip').hidden=true;$('frame').hidden=true;
+ current=queue.shift();
+ if(!current){
+  $('title').textContent='Review complete';$('step').textContent='4 / 4';
+  $('info').textContent='Save the four observations for review. Results have not been transmitted.';
+  $('go').textContent='Save results';$('go').hidden=false;$('go').onclick=save;return;
+ }
+ $('step').textContent=(++serial)+' / 4';$('info').textContent='Choose the crafting table or select Unsure.';
+ $('frame').src=current.image;
+ try{await $('frame').decode()}catch{ $('info').textContent='Image unavailable. Stop this trial.'; return }
+ $('frame').hidden=false;$('skip').hidden=false;
+ requestAnimationFrame(()=>{start=performance.now()})
+}
+function choose(e){
+ if(start===null)return;
+ const elapsed=Math.round(performance.now()-start);start=null;
+ const r=$('frame').getBoundingClientRect();
+ const location=e?[Math.max(0,Math.min(639,Math.floor(640*(e.clientX-r.left)/r.width))),Math.max(0,Math.min(359,Math.floor(360*(e.clientY-r.top)/r.height)))]:null;
+ records.push({order:serial,sha256:current.sha256,selection:location,unsure:!location,elapsed_ms:elapsed,display_width:r.width});
+ $('frame').hidden=true;$('skip').hidden=true;
+ if(!queue.length){show();return}
+ $('go').textContent='Next view';$('go').hidden=false;$('info').textContent='Choice recorded. Continue when ready.';
+}
+function save(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({study:'Redroof-F-01',units:'640x360 original image pixels, origin top left',records},null,2)],{type:'application/json'}));
+ a.download='Redroof-responses.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+$('go').onclick=show;$('frame').onclick=e=>choose(e);$('skip').onclick=()=>choose(null);
+</script></html>
