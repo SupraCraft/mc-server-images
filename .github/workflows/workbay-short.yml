@@ -22,6 +22,25 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
+      - name: Guard treatment before native installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
+          PYTHONPATH=tools python3 -B - <<'PY'
+          import workbay_short as s
+          dc,dw=s.plan("D")
+          fc,fw=s.plan("F")
+          block=s.overlay.h115.block
+          if dc != fc or len(dc)!=16 or sum("lantern[" in line for line in dc)!=2:
+              raise SystemExit("Common station lighting or backing changed")
+          if len(dw)!=22 or len(fw)!=22 or [(a,b) for a,b in zip(dw,fw) if a!=b] != [
+              (block(x,70,-4,"oak_fence"), block(x,70,-4,"air")) for x in (-4,4)]:
+              raise SystemExit("Unexpected endpoint witnesses")
+          if s.after_overlay("D") or s.after_overlay("F") != [
+              f"setblock {x} 70 -4 minecraft:air" for x in (-4,4)]:
+              raise SystemExit("Unexpected post-overlay mutations")
+          PY
       - uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287
         with:
           distribution: temurin
@@ -43,7 +62,6 @@ jobs:
           bash tools/install_experimental_prismarine_26_3.sh "$runtime_root"
           bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
           echo "NODE_PATH=$viewer_root/local-node_modules:$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
-          python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
       - name: Validate source and compare two disposable worlds
         run: |
           set -euo pipefail
