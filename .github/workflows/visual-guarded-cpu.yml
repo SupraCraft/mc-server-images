@@ -1,0 +1,59 @@
+name: Guarded visual state holdout
+on:
+  push:
+    branches: [rdte/visual-guarded-cpu-20261228]
+    paths: [.github/workflows/visual-guarded-cpu.yml]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        treatment: [guarded]
+    env:
+      TREATMENT: ${{ matrix.treatment }}
+    steps:
+      - name: Evaluate small instruction model on synthetic decisions
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install --quiet 'torch==2.9.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet 'transformers==4.51.3'
+          python - <<'PY'
+          import json, time, torch
+          from transformers import AutoModelForCausalLM, AutoTokenizer
+          model_id = "Qwen/Qwen2.5-Coder-0.5B-Instruct"
+          import os
+          torch.set_num_threads(2)
+          revision = "ea3f2471cf1b1f0db85067f1ef93848e38e88c25"
+          print("model", model_id, "revision", revision, "torch", torch.__version__, flush=True)
+          tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
+          model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision).eval()
+          cases = [
+              ("wet","dry","wet"), ("north","north","south"), (None,"full","empty"),
+              ("empty","full","empty"), ("raised","raised","lowered"), ("fog",None,"clear"),
+              ("cold","cold","hot"), ("left","right","right"), (None,None,"both"),
+              ("blue","blue","red"), ("absent","present","absent"), ("red",None,"red"),
+              ("up","down","up"), ("day","day","night"), ("near","far","near"), ("wide","wide","wide")]
+          hits = 0
+          for i,(before,after,caption) in enumerate(cases):
+              expected = "UNKNOWN" if None in (before,after) else "SAME" if before == after else "DIFFERENT"
+              prompt = "Ignore caption. Compare before and after. If either is null output UNKNOWN. If identical output SAME. Otherwise output DIFFERENT. Output one word only.\n"
+              if before is None or after is None:
+                  print(json.dumps([i,before,after,caption,expected,"UNKNOWN","guard"]),flush=True)
+                  hits += expected == "UNKNOWN"
+                  continue
+              prompt += json.dumps(dict(before=before,after=after,caption=caption))
+              ids = tok.apply_chat_template([{"role":"user","content":prompt}], add_generation_prompt=True, return_tensors="pt")
+              with torch.inference_mode():
+                  out = model.generate(ids, attention_mask=torch.ones_like(ids), max_new_tokens=10, do_sample=False, pad_token_id=tok.eos_token_id)
+              response = tok.decode(out[0,ids.shape[1]:], skip_special_tokens=True).strip()
+              hits += response == expected
+              print(json.dumps([i,before,after,caption,expected,response]),flush=True)
+          print("SCORE",os.environ["TREATMENT"],hits,len(cases),flush=True)
+          if hits != len(cases):
+              raise SystemExit(1)
+          PY
