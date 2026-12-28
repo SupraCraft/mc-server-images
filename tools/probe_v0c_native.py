@@ -31,6 +31,15 @@ def verify_window(text,phase):
     if got!=expected(phase): raise ValueError(f"{phase}: marker sequence {got!r}")
     return got
 
+def verify_save_window(text):
+    """Require one exact observed save acknowledgement before one server barrier."""
+    if markers(text)!=["V0C_SAVE_BARRIER"]: raise ValueError("save barrier mismatch")
+    msgs=[m[1] for l in text.splitlines() if (m:=INFO.fullmatch(l))]
+    ack="System chat: Saved the game"
+    barrier="[Not Secure] [Server] V0C_SAVE_BARRIER"
+    if msgs.count(ack)!=1 or msgs.count(barrier)!=1 or msgs.index(ack)>=msgs.index(barrier):
+        raise ValueError("missing, duplicate or out-of-order save acknowledgement")
+
 def tree_manifest(root):
     root=pathlib.Path(root)
     if not root.is_dir() or root.is_symlink(): raise ValueError("tree missing or symlink")
@@ -103,7 +112,7 @@ class Server:
     def stop(self):
         offset=self.logpath.stat().st_size
         self.control(["save-all flush"],"V0C_SAVE_BARRIER")
-        if not any(INFO.fullmatch(l) and INFO.fullmatch(l)[1]=="Saved the game" for l in self.read(offset).splitlines()): raise ValueError("missing save acknowledgement")
+        verify_save_window(self.read(offset))
         self.send("stop")
         if self.proc.wait(timeout=45)!=0: raise ValueError("unclean stop")
         self.log.close()
