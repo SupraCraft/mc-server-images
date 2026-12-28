@@ -76,9 +76,18 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
             try:
                 status = wait_server(server, 777)
                 send(server, "forceload add 0 0")
-                send(server, "fill -2 69 -2 3 69 4 minecraft:stone")
-                send(server, "fill -2 70 -2 3 72 4 minecraft:air")
+                send(server, "fill 0 69 0 8 69 4 minecraft:stone")
+                send(server, "fill 0 70 0 8 72 4 minecraft:air")
                 send(server, "setblock 0 70 0 minecraft:chest[facing=south]")
+                # Mirror the known-good single-chunk keeper fixture. Require the lid,
+                # sight line and landing pad before admitting either variant.
+                clearance, _ = wait_for_predicate(
+                    server, log_path, marker="CURSOR_CLEARANCE_OK",
+                    predicate=("execute if block 0 70 0 minecraft:chest "
+                               "if block 0 71 0 minecraft:air if block 0 71 1 minecraft:air "
+                               "if block 0 70 1 minecraft:air if block 0 69 2 minecraft:stone "
+                               "if block 0 70 2 minecraft:air if block 0 71 2 minecraft:air"),
+                )
                 # This datapack deliberately selects one present player.
                 # Admit the player before expecting automatic source refill.
                 env = dict(os.environ)
@@ -166,7 +175,7 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
             "variant": variant, "release": {"version": "26.3", "protocol": 777,
               "server_sha256": evidence["server_artifact"]["sha256"]},
             "policy": pack, "official_server": {"status_protocol": int(status["version"]["protocol"]),
-              "source_ready": True, "cursor_held_on_server": True,
+              "clearance_attempts": clearance, "source_ready": True, "cursor_held_on_server": True,
               "source_refilled_while_cursor_held": source_while_held,
               "player_inventory_recovered_after_cursor": True,
               "source_readiness_attempts": source_attempts, "cursor_attempts": cursor_attempts,
