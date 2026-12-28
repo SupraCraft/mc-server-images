@@ -1,6 +1,8 @@
 name: S5 live vanilla26.3 world-agent activation and fault rollback
 on:
   pull_request:
+    types: [opened]
+    branches: [rdte/activation-contract-identity-20261228]
     paths:
       - 'tools/qualify_world_agent_263_lifecycle.py'
       - 'tests/test_qualify_world_agent_263_lifecycle.py'
@@ -36,6 +38,7 @@ jobs:
           python3 -m py_compile tools/qualify_world_agent_263_lifecycle.py tools/minecraft_world_agent.py
           python3 -m unittest discover -s tests -p 'test_qualify_world_agent_263_lifecycle.py' -v
           python3 -m unittest discover -s tests -p 'test_qualify_vanilla_world_artifact_activation_263.py' -v
+          python3 -m unittest discover -s tests -p test_validate_world_activation_transaction.py -v
           python3 tools/validate_world_activation_transaction.py
           test "$(git -C .deps/accepted-producer rev-parse HEAD)" = 7f888b5829f4e5576d5ce512d86327348c43f01e
       - name: Export immutable source datapack from exact accepted producer
