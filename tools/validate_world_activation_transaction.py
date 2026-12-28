@@ -25,6 +25,10 @@ def validate(contract):
         return ["transaction contract must be an object"]
 
     errors = []
+    if contract.get("schema") != "minecraft-world-activation-transaction/1":
+        errors.append("expected world activation schema v1")
+    if contract.get("authority") != "SupraCraft/mc-server-images#53":
+        errors.append("unexpected world activation authority")
     if contract.get("preconditions") != PRECONDITIONS:
         errors.append("candidate must be staged and its hash verified in order before activation")
     if contract.get("ordered_steps") != STEPS:
@@ -35,6 +39,9 @@ def validate(contract):
         boundary.get(field) is not False for field in ("docker_socket", "foundry_credentials", "game_semantics")
     ):
         errors.append("authority leak")
+
+    if isinstance(boundary, dict) and boundary.get("quiesce_resume_adapter") != "external":
+        errors.append("quiesce_resume_adapter must be external")
 
     policy = contract.get("failure_policy")
     if not isinstance(policy, dict):

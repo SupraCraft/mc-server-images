@@ -28,6 +28,21 @@ class WorldActivationTransactionTests(unittest.TestCase):
         self.assertEqual(result.returncode, exit_code, result.stdout + result.stderr)
         self.assertIn(message, result.stdout)
 
+    def test_contract_identity_and_adapter(self):
+        for section, key, message in (
+            (self.contract, "schema", "world activation schema"),
+            (self.contract, "authority", "world activation authority"),
+            (self.contract["transport_boundary"], "quiesce_resume_adapter", "must be external"),
+        ):
+            original = section.pop(key)
+            with self.subTest(key=key, missing=True):
+                self.check_contract(1, message)
+            for value in ("other", None, True):
+                with self.subTest(key=key, value=value):
+                    section[key] = value
+                    self.check_contract(1, message)
+            section[key] = original
+
     def test_published_contract(self):
         self.check_contract(0, "PASS world activation transaction contract")
 
