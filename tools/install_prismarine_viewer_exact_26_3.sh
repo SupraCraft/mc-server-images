@@ -17,6 +17,7 @@ TEMP="$ROOT/minecraft-client"
 LOCAL_NODE_MODULES="$ROOT/local-node_modules"
 PATCH="$REPO_ROOT/patches/prismarine-viewer-exact/0001-admit-exact-26.3-render-assets.patch"
 
+case "${SUPRACRAFT_ITEM_REFERENCE_TRIAL:-0}" in 0|1) ;; *) echo "expected trial flag 0 or 1" >&2; exit 2 ;; esac
 if [[ -z "$EXACT_RUNTIME" ]]; then
   echo "exact 26.3 runtime path is required" >&2
   exit 2
@@ -63,7 +64,16 @@ console.log(JSON.stringify({
   dataVersion: data.version.dataVersion
 }, null, 2))
 NODE
+# Opt-in until the single-texture fallback has had independent review.
+if [[ "${SUPRACRAFT_ITEM_REFERENCE_TRIAL:-0}" == 1 ]]; then
+  node "$REPO_ROOT/tests/test_item_reference.cjs"
+  node "$REPO_ROOT/tools/patch_item_reference.cjs" "$EXTRACTOR/image_names.js"
+  node --check image_names.js
+fi
 node image_names.js 26.3 "$GENERATED" "$TEMP"
+if [[ "${SUPRACRAFT_ITEM_REFERENCE_TRIAL:-0}" == 1 ]]; then
+  node "$REPO_ROOT/tests/test_item_reference.cjs" "$GENERATED/26.3/items_textures.json"
+fi
 popd >/dev/null
 
 ASSETS="$GENERATED/26.3"
@@ -175,6 +185,7 @@ cat > "$ROOT/build-receipt.json" <<EOF
     "0001-admit-exact-26.3-render-assets.patch"
   ],
   "node_major": 24,
+  "item_reference_trial": "${SUPRACRAFT_ITEM_REFERENCE_TRIAL:-0}",
   "lint": "passed",
   "semantic_client_version": "26.3",
   "presentation_asset_version": "26.3",
