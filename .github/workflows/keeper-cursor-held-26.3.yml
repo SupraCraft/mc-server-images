@@ -1,13 +1,12 @@
-name: Java 26.3 official server cursor-held replenishment RED BLUE
+name: Java 26.3 official server single-chunk cursor-held replenishment RED BLUE
 on:
   push:
     branches:
-      - review/h93-keeper-cursor-held-rdte-20261116
+      - rdte/cursor-clearance-20261228
     paths:
       - '.github/workflows/keeper-cursor-held-26.3.yml'
       - 'tools/probe_keeper_cursor_hold_26_3.py'
       - 'tools/probe_mineflayer_cursor_hold.js'
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
