@@ -2,7 +2,7 @@ name: V0C bounded vanilla 26.3 native server
 on:
   push:
     branches:
-      - rdte/v0c-native-retry-20261228
+      - rdte/v0c-air-guard-20261228
     paths:
       - '.github/workflows/v0c-native-once.yml'
 permissions:
