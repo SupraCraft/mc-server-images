@@ -8,6 +8,8 @@ const files = {
   start: process.env.CURSOR_BOT_START,
   held: process.env.CURSOR_BOT_HELD,
   release: process.env.CURSOR_BOT_RELEASE,
+  grid: process.env.CURSOR_BOT_GRID,
+  recover: process.env.CURSOR_BOT_RECOVER,
   ack: process.env.CURSOR_BOT_ACK,
   done: process.env.CURSOR_BOT_DONE,
   receipt: process.env.CURSOR_BOT_RESULT
@@ -15,7 +17,7 @@ const files = {
 for (const [key, value] of Object.entries(files)) {
   if (!value) throw new Error('missing CURSOR_BOT_' + key.toUpperCase() + ' environment')
 }
-const receipt = { schema: 'supracraft.cursor-hold-probe/v0.1', milestones: {}, version: '26.3' }
+const receipt = { schema: 'supracraft.grid-hold-probe/v0.2', milestones: {}, version: '26.3' }
 function store () { fs.writeFileSync(files.receipt, JSON.stringify(receipt, null, 2) + '\n') }
 const bot = mineflayer.createBot({host: '127.0.0.1', port: 25575, username: 'SupraCraftProbe', auth: 'offline', version: '26.3'})
 // Bounded metadata-only diagnostics: no packet payloads, credentials or worlds.
@@ -112,7 +114,22 @@ bot.once('spawn', async () => {
     const playerCore = hasCore()
     if (!playerCore) throw new Error('cursor deposit did not reach player inventory')
     receipt.milestones.core_deposited = Date.now()
-    receipt.player_inventory_has_core = playerCore
+    const origin = bot.inventory.items().find(item => item.name === 'redstone_block').slot
+    if (origin < 9 || origin > 35 || bot.inventory.slots[1]) throw new Error('unexpected grid or inventory')
+    await bot.clickWindow(origin, 0, 0)
+    await bot.clickWindow(1, 0, 0)
+    await bot.waitForTicks(5)
+    receipt.grid_item = bot.inventory.slots[1]?.name || null
+    if (receipt.grid_item !== 'redstone_block') throw new Error('grid deposit missing')
+    receipt.milestones.grid = Date.now()
+    store()
+    fs.writeFileSync(files.grid, 'grid\n')
+    await awaitGate(files.recover, 'server confirmed grid')
+    await bot.clickWindow(1, 0, 0)
+    await bot.clickWindow(origin, 0, 0)
+    await bot.waitForTicks(5)
+    if (!hasCore() || bot.inventory.slots[1]) throw new Error('grid recovery failed')
+    receipt.player_inventory_has_core = true
     store()
     fs.writeFileSync(files.done, 'done\n')
     await awaitGate(files.ack, 'server confirmed inventory and empty cursor')
