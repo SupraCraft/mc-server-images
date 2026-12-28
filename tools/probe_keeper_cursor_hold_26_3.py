@@ -65,7 +65,7 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
         write_server_config(root)
         pack = configure_guard(root, variant)
         log_path = root / "server.log"
-        files = {name: root / f"bot-{name}.ready" for name in ("ready", "start", "held", "release", "done")}
+        files = {name: root / f"bot-{name}.ready" for name in ("ready", "start", "held", "release", "done", "ack")}
         receipt = root / "bot-receipt.json"
         with log_path.open("w", encoding="utf-8") as log:
             server = subprocess.Popen(
@@ -96,6 +96,7 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
                     "CURSOR_BOT_START": str(files["start"]),
                     "CURSOR_BOT_HELD": str(files["held"]),
                     "CURSOR_BOT_RELEASE": str(files["release"]),
+                    "CURSOR_BOT_ACK": str(files["ack"]),
                     "CURSOR_BOT_DONE": str(files["done"]),
                     "CURSOR_BOT_RESULT": str(receipt),
                 })
@@ -140,6 +141,7 @@ def execute(evidence: dict[str, Any], variant: str) -> dict[str, Any]:
                 if variant == "guarded":
                     require_false(server, log_path, marker="CURSOR_DEPOSIT_DUPLICATE",
                                   predicate=source_has_core(), settle=0.8)
+                files["ack"].write_text("deposit-verified\n", "utf-8")
                 try:
                     out, _ = bot.communicate(timeout=20)
                 except subprocess.TimeoutExpired:
@@ -199,7 +201,7 @@ def main() -> int:
         result = execute(json.loads(args.evidence.read_text("utf-8")), args.variant)
         code = 0
     except Exception as exc:
-        result = {"schema": SCHEMA, "variant": args.variant, "result": "NOT_QUALIFIED", "error": str(exc)[:1600]}
+        result = {"schema": SCHEMA, "variant": args.variant, "result": "NOT_QUALIFIED", "error": str(exc)[:250] + " ... " + str(exc)[-1350:] if len(str(exc)) > 1600 else str(exc)}
         code = 1
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", "utf-8")

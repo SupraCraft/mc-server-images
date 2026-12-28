@@ -8,6 +8,7 @@ const files = {
   start: process.env.CURSOR_BOT_START,
   held: process.env.CURSOR_BOT_HELD,
   release: process.env.CURSOR_BOT_RELEASE,
+  ack: process.env.CURSOR_BOT_ACK,
   done: process.env.CURSOR_BOT_DONE,
   receipt: process.env.CURSOR_BOT_RESULT
 }
@@ -101,13 +102,22 @@ bot.once('spawn', async () => {
     // Deposit the exact original cursor-held item in an empty main inventory slot.
     await bot.clickWindow(window.inventoryStart, 0, 0)
     await bot.waitForTicks(5)
-    const playerCore = bot.inventory.items().some(item => item.name === 'redstone_block')
-    if (!playerCore) throw new Error('cursor deposit did not reach player inventory')
+    const hasCore = () => bot.inventory.items().some(item => item.name === 'redstone_block')
+    receipt.before_close_has_core = hasCore()
+    receipt.window_slot_item = window.slots[window.inventoryStart]?.name || null
+    store()
     window.close()
+    for (let i = 0; i < 40 && (bot.currentWindow || !hasCore()); i++) await bot.waitForTicks(1)
+    if (bot.currentWindow) throw new Error('chest still open')
+    const playerCore = hasCore()
+    if (!playerCore) throw new Error('cursor deposit did not reach player inventory')
     receipt.milestones.core_deposited = Date.now()
     receipt.player_inventory_has_core = playerCore
     store()
     fs.writeFileSync(files.done, 'done\n')
+    await awaitGate(files.ack, 'server confirmed inventory and empty cursor')
+    receipt.server_acknowledged = true
+    store()
     finish(0)
   } catch (e) {
     receipt.error = String(e.stack || e)
