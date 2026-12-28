@@ -1,8 +1,8 @@
-name: Java 26.3 official server deposit-ack cursor-held replenishment RED BLUE
+name: Java 26.3 official server crafting-grid replenishment RED BLUE
 on:
   push:
     branches:
-      - rdte/cursor-deposit-20261228
+      - rdte/crafting-custody-20261228
     paths:
       - '.github/workflows/keeper-cursor-held-26.3.yml'
       - 'tools/probe_keeper_cursor_hold_26_3.py'
@@ -15,6 +15,7 @@ concurrency:
 jobs:
   qualify:
     name: ${{ matrix.variant }} official-server custody
+    if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -54,7 +55,7 @@ jobs:
       - name: Record bounded terminal receipt
         if: always()
         run: |
-          echo '## Java 26.3 cursor-held official-server probe: ${{ matrix.variant }}' >> "$GITHUB_STEP_SUMMARY"
+          echo '## Java 26.3 crafting-grid official-server probe: ${{ matrix.variant }}' >> "$GITHUB_STEP_SUMMARY"
           if test -f 'out/cursor-${{ matrix.variant }}.json'; then
             echo 'JSON RECEIPT:' >> "$GITHUB_STEP_SUMMARY"
             cat 'out/cursor-${{ matrix.variant }}.json' >> "$GITHUB_STEP_SUMMARY"
@@ -65,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: cursor-hold-${{ matrix.variant }}
+          name: grid-hold-${{ matrix.variant }}
           path: out/cursor-${{ matrix.variant }}.json
           if-no-files-found: warn
           retention-days: 7
