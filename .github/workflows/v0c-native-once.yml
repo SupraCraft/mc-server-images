@@ -2,7 +2,7 @@ name: V0C bounded vanilla 26.3 native server
 on:
   push:
     branches:
-      - rdte/v0c-native-20261228
+      - rdte/v0c-native-retry-20261228
     paths:
       - '.github/workflows/v0c-native-once.yml'
 permissions:
@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           cd tools
-          echo '5a8569fc0fb79b4fcf7829bee94b56e291a29c1666bc6a78683096e585578451  probe_v0c_native.py' | sha256sum -c
+          echo '1d0bb723188dc4ad1b396587a3e6e98d4ed34819559910c50be99c8d27b053c2  probe_v0c_native.py' | sha256sum -c
           echo '93afcd960654f9930573559ee83887977a07fb1067bb0a8e90fe093033171791  ../probes/v0c-native-plan.json' | sha256sum -c
           echo '699b8dba9764b4d088a452f18c0a72adc20b5a5e6859da0d63eff1eeb140ca0c  smoke_vanilla_runtime.py' | sha256sum -c
           python3 probe_v0c_native.py --self-test

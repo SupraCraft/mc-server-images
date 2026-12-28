@@ -6,7 +6,7 @@ PLAN_SHA = "93afcd960654f9930573559ee83887977a07fb1067bb0a8e90fe093033171791"
 JAR_SHA = "d052f14d7a173734fba553711e5b570162e2f2a313267ee31a21b975a679be64"
 INFO = re.compile(r"\[\d{2}:\d{2}:\d{2}\] \[Server thread/INFO\]: (.*)")
 MARKER = re.compile(r"\[Not Secure\] \[Server\] (V0C_[A-Z0-9_]+)")
-BAD = re.compile(r"/ERROR\]|Unknown or incomplete command|Incorrect argument|Expected .* at position|That position is not loaded|Could not set the block|<--\[HERE\]", re.I)
+BAD = re.compile(r"/ERROR\]|An unexpected error occurred while trying to execute that command|Unknown or incomplete command|Incorrect argument|Expected .* at position|That position is not loaded|Could not set the block|<--\[HERE\]", re.I)
 GROUPS = {"preflight":"PRE","preflight_after_snapshot_boot":"PREBOOT","after":"POST",
           "reapply":"REAPPLY","after_reapply":"POSTREPEAT","restart":"RESTART","restore":"RESTORE"}
 
@@ -178,6 +178,7 @@ def self_test():
         for i in range(len(lines)):
             for bad in (lines[:i]+lines[i+1:], lines[:i]+[lines[i]]+lines[i:],
                         lines[:i]+[raw("V0C_REAPPLY_WOULD_CHANGE_00")]+lines[i:],
+                        lines[:i]+["[13:02:34] [Server thread/INFO]: System chat: An unexpected error occurred while trying to execute that command"]+lines[i:],
                         lines[:i]+["[12:00:00] [Server thread/ERROR]: failed"]+lines[i:],
                         lines[:i]+["[12:00:00] [Server thread/INFO]: execute run say "+expected(p)[i]]+lines[i+1:]):
                 try:verify_window("\n".join(bad),p)
