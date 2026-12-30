@@ -1,8 +1,8 @@
-name: Redroof F paired approach cameras
+name: Redroof matched F and G divider trial
 on:
   pull_request:
     types: [opened]
-    branches: ['rdte/workbay-trace-review-20261228']
+    branches: ['rdte/redroof-post-20261230']
     paths: ['.github/workflows/redroof-centered.yml']
 permissions:
   contents: read
@@ -44,11 +44,12 @@ jobs:
           SUPRACRAFT_ITEM_REFERENCE_TRIAL=1 bash tools/install_prismarine_viewer_exact_26_3.sh "$viewer_root" "$runtime_root/runtime"
           echo "NODE_PATH=$viewer_root/local-node_modules:$runtime_root/runtime/node_modules" >> "$GITHUB_ENV"
           python -m pip install --disable-pip-version-check 'Pillow==11.3.0'
-      - name: Capture one F world at matched approaches
+      - name: Capture paired F and G worlds at matched approaches
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s tests -p test_workbay_focus.py -v
           node tests/test_workbay_interactions.cjs
+          python3 -B tools/redroof_post.py test
           export WORKBAY_INTERACTION_TRIAL=1
           python3 tools/enable_workbay_trial.py
           python3 - <<'PY'
@@ -77,13 +78,18 @@ jobs:
           node --check tools/probe_named_place_visual.js
           root="$RUNNER_TEMP/workbay"
           xvfb-run -a -s "-ac -screen 0 1280x1024x24" python3 -B tools/workbay_focus.py render F "$root"
-          PYTHONPATH=tools python3 - "$root/F" <<'PY'
+          xvfb-run -a -s "-ac -screen 0 1280x1024x24" python3 -B tools/redroof_post.py "$root"
+          for cell in F G; do
+          PYTHONPATH=tools python3 - "$root/$cell" <<'PY'
           import hashlib,json,math,sys
           from pathlib import Path
           import workbay_focus as work
           root=Path(sys.argv[1])
           r=json.loads((root/'focus.json').read_text())
-          work.validate(r,'F')
+          if root.name == 'G':
+              import redroof_post
+              redroof_post.install()
+          work.validate(r,root.name)
           views={v["name"]:v for v in r["views"]}
           table={}
           for kind,x in [('center',.5),('offset',0)]:
@@ -100,15 +106,16 @@ jobs:
           if len(set(table.values()))!=8: raise ValueError('duplicate pixels')
           (root/'centered.json').write_text(json.dumps(table,indent=2))
           PY
-          python3 tools/verify_workbay_trial.py "$root/F/focus.json"
+          python3 tools/verify_workbay_trial.py "$root/$cell/focus.json"
+          done
       - name: Preserve bounded image evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: redroof-centered
+          name: redroof-post-pair
           path: |
             ${{ runner.temp }}/workbay/*/*.jpg
             ${{ runner.temp }}/workbay/*/focus.json
-            ${{ runner.temp }}/workbay/F/centered.json
-          retention-days: 3
+            ${{ runner.temp }}/workbay/*/centered.json
+          retention-days: 7
           if-no-files-found: warn
