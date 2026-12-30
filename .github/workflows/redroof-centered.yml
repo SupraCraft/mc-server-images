@@ -1,14 +1,13 @@
 name: Redroof matched F and G divider trial
 on:
-  pull_request:
-    types: [opened]
+  push:
     branches: ['rdte/redroof-post-20261230']
     paths: ['.github/workflows/redroof-centered.yml']
 permissions:
   contents: read
 jobs:
   focus:
-    if: github.event.repository.private == false && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'rdte/redroof-centered-20261228'
+    if: github.event.repository.private == false && github.repository == 'SupraCraft/mc-server-images' && github.ref == 'refs/heads/rdte/redroof-post-20261230' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
